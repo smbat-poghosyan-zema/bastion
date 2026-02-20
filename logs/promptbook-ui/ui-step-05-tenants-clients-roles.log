@@ -1,0 +1,40 @@
+All done. Here's a summary of everything built:
+
+## Created Files
+
+### Form Components (3 files)
+- `src/components/forms/tenant-form.tsx` - Name, slug (auto-generated from name), plan select
+- `src/components/forms/client-form.tsx` - Name, type, dynamic redirect URIs list, dynamic scopes list with suggestions, collapsible advanced settings (switches + TTL inputs)
+- `src/components/forms/role-form.tsx` - Name, description
+
+### Tenant Pages (3 files)
+- `src/pages/admin/tenants/tenants-list.tsx` - Info banner about missing list endpoint, search-by-ID with result card, Create Tenant button
+- `src/pages/admin/tenants/tenant-create.tsx` - Card with TenantForm, navigates to detail on success
+- `src/pages/admin/tenants/tenant-detail.tsx` - Read-only display (name, slug, plan badge, dates), delete with ConfirmDialog
+
+### Client Pages (3 files)
+- `src/pages/admin/clients/clients-list.tsx` - DataTable with name, type badge, redirect URI count, created date, actions dropdown
+- `src/pages/admin/clients/client-create.tsx` - ClientForm, post-creation screen showing client secret (one-time view with copy button)
+- `src/pages/admin/clients/client-detail.tsx` - Full read-only detail view: info, redirect URIs list, scopes as badges, settings section, delete
+
+### Role Pages (3 files)
+- `src/pages/admin/roles/roles-list.tsx` - DataTable with name, description, actions dropdown
+- `src/pages/admin/roles/role-create.tsx` - Card with RoleForm, navigates to detail on success
+- `src/pages/admin/roles/role-detail.tsx` - Role details, permissions section with "Add Permission" dialog (name, description, resource, action select), "coming soon" placeholder for listing permissions
+
+### Updated Files
+- `src/app.tsx` - Router now imports real page components instead of placeholders
+- `src/pages/placeholder.tsx` - Only exports `SessionsListPage` now
+- `src/tests/mocks/handlers.ts` - Added MSW handlers for tenants, clients, roles, and permissions CRUD
+
+### Tests (4 new test files)
+- `tenants-list.test.tsx` - Header rendering, info banner, tenant ID lookup, error handling, navigation (5 tests)
+- `clients-list.test.tsx` - Header, client rows, type badges, navigation (4 tests)
+- `roles-list.test.tsx` - Header, role rows, navigation (3 tests)
+- `client-form.test.tsx` - Form rendering, add/remove redirect URIs, scope suggestions (3 tests)
+
+### Verification Results
+- **typecheck**: 0 errors
+- **lint**: 0 errors (3 pre-existing warnings in shadcn/ui files)
+- **build**: success
+- **test**: 17 files, 90 tests all passing

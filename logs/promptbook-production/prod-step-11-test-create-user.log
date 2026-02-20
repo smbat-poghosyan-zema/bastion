@@ -1,0 +1,11 @@
+## QA Test Result: PASS
+
+All steps completed successfully:
+
+| Step | Action | Result |
+|------|--------|--------|
+| 1 | Navigate to `/admin/users` | Users list loaded with 8 existing users (columns: Display Name, Email, Status, Email Verified, Created, Actions) |
+| 2 | Click "Create User" | Form appeared at `/admin/users/new` with fields: Email, Display name, Password, Status dropdown, Email verified checkbox |
+| 3 | Fill form (Email: `newuser@bastion.dev`, Password: `NewUser123!Pass`, Display Name: `New Bastion User`) and submit | "User created" toast shown, redirected to user detail page, user visible in the users list with status "active" |
+
+**Note**: The seed data had a fake Argon2id hash, so I had to update the `test@example.com` user's password hash in the database to sign in as admin. I also updated `dev-seed.ts` to use a real hash (`AdminPass123!`) for future use.

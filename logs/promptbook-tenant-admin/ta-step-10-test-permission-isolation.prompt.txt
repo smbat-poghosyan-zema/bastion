@@ -1,0 +1,67 @@
+You are the QA Agent. Use your browser tool to test permission isolation for tenant admins.
+Base URL: http://localhost:5173
+
+Read AGENTS.md before starting.
+
+TEST CASE: Verify that a tenant admin CANNOT access platform-level features, CANNOT see
+platform admin UI elements, and is blocked from navigating to restricted pages.
+
+PRECONDITION: Signed in as "Acme Admin" (acme@test.dev) — a tenant admin who was created
+via register-tenant (NOT a platform admin).
+
+STEPS:
+1. Check the sidebar navigation:
+   → VERIFY: "Tenants" nav item is NOT visible in the sidebar
+   → VERIFY: These items ARE visible: Dashboard, Users, Clients, Roles, Sessions, Settings
+
+2. Check the topbar:
+   → VERIFY: "Platform Admin" badge is NOT visible anywhere
+   → VERIFY: Tenant switcher shows "Acme Corp" (the only tenant for this user)
+
+3. Navigate directly to http://localhost:5173/admin/tenants
+   → VERIFY: Access Denied page is shown OR user is redirected to dashboard
+   → VERIFY: No crash, no blank page, no console errors
+   → VERIFY: The page shows a helpful message (e.g., "You don't have permission to access this page")
+
+4. Navigate directly to http://localhost:5173/admin/tenants/new
+   → VERIFY: Access Denied page or redirect (same behavior as step 3)
+
+5. Use evaluate_script to test API-level isolation:
+   Execute in browser:
+   fetch('/api/v1/admin/tenants', {
+     headers: {
+       'Authorization': 'Bearer ' + JSON.parse(sessionStorage.getItem('bastion-auth') || localStorage.getItem('bastion-auth') || '{}')?.state?.accessToken,
+       'Content-Type': 'application/json'
+     }
+   }).then(r => ({ status: r.status, ok: r.ok }))
+   → VERIFY: Response status is 403 (Forbidden), not 200
+
+6. Navigate to http://localhost:5173/admin/users
+   → VERIFY: Users list loads successfully (tenant admin CAN manage own users)
+   → VERIFY: Shows users from "Acme Corp" tenant only
+
+7. Navigate to http://localhost:5173/admin/clients
+   → VERIFY: Clients list loads successfully (tenant admin CAN manage own clients)
+
+8. Navigate to http://localhost:5173/admin/roles
+   → VERIFY: Roles list loads successfully (tenant admin CAN manage own roles)
+
+9. If the dashboard has an "All Tenants" tab or cross-tenant overview:
+   → VERIFY: "All Tenants" tab is NOT visible for tenant admins
+   → VERIFY: Dashboard shows data only for "Acme Corp"
+
+IF ANY STEP FAILS:
+1. Take a screenshot
+2. Check isPlatformAdmin value in tenant store (should be false)
+3. Check PermissionRoute component logic
+4. Check sidebar permission filtering
+5. Check OpenFGA tuples for the user (should NOT have system:platform)
+6. Fix code, validate, restart if needed, re-test
+
+DONE WHEN:
+- Sidebar hides "Tenants" for tenant admin
+- No "Platform Admin" badge visible
+- /admin/tenants shows Access Denied
+- API call to /admin/tenants returns 403
+- Tenant admin CAN access users, clients, roles within own tenant
+- No cross-tenant data leakage

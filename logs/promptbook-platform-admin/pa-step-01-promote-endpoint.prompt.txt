@@ -1,0 +1,128 @@
+Read AGENTS.md fully. You are the API Agent adding promote/demote platform admin endpoints to @bastion/auth-server.
+
+CONTEXT:
+Platform admin status is represented in OpenFGA as a tuple:
+  user:{userId} → admin → system:platform
+The authzClient (packages/auth-authz/src/client/openfga-client.ts) already has writeTuple()
+and deleteTuple() methods that accept a RelationshipTuple { user, relation, object }.
+The existing permission check for platform-level operations uses:
+  checkPermission(authzClient, userId, 'can_manage_tenants', 'system:platform')
+Only existing platform admins should be able to promote or demote other users.
+
+REFERENCE FILES (read these first):
+- apps/auth-server/src/routes/admin.ts — existing admin route patterns, extractContext, checkPermission
+- apps/auth-server/src/services/admin-service.ts — existing service patterns, AdminService interface
+- packages/auth-authz/src/client/openfga-client.ts — writeTuple(), deleteTuple(), check() methods
+- packages/auth-authz/src/types.ts — RelationshipTuple type definition
+- packages/auth-db/src/queries/user-queries.ts — findUserById()
+
+BUILD:
+
+1. ADD isPlatformAdmin check to AdminService:
+   File: apps/auth-server/src/services/admin-service.ts
+   - Add method to the AdminService interface:
+     readonly checkIsPlatformAdmin: (userId: string) => Promise<boolean>;
+   - Implement checkIsPlatformAdminOp:
+     a. Call authzClient.check({ user: `user:${userId}`, relation: 'admin', object: 'system:platform' })
+     b. Return the boolean result
+     c. On authzClient error, return false (fail closed, log warning)
+
+2. ADD promoteToPlatformAdmin to AdminService:
+   File: apps/auth-server/src/services/admin-service.ts
+   - Add method to interface:
+     readonly promoteToPlatformAdmin: (
+       targetUserId: string,
+       actorId: string,
+     ) => Promise<Record<string, unknown>>;
+   - Implement promoteToPlatformAdminOp:
+     a. findUserById(db, targetUserId) — throw NotFoundError if missing
+     b. Check if already platform admin via checkIsPlatformAdmin — if yes, throw
+        ValidationError('User is already a platform admin', 'ALREADY_PLATFORM_ADMIN', 409)
+     c. Call authzClient.writeTuple({
+          user: `user:${targetUserId}`,
+          relation: 'admin',
+          object: 'system:platform',
+        })
+     d. insertAuditLog with action 'admin.user.promoted_platform_admin',
+        context: { targetUserId, actorId }
+     e. Return sanitizeUser(user) with isPlatformAdmin: true added
+
+3. ADD demotePlatformAdmin to AdminService:
+   File: apps/auth-server/src/services/admin-service.ts
+   - Add method to interface:
+     readonly demotePlatformAdmin: (
+       targetUserId: string,
+       actorId: string,
+     ) => Promise<Record<string, unknown>>;
+   - Implement demotePlatformAdminOp:
+     a. findUserById(db, targetUserId) — throw NotFoundError if missing
+     b. Check if actually a platform admin — if not, throw
+        ValidationError('User is not a platform admin', 'NOT_PLATFORM_ADMIN', 409)
+     c. Prevent self-demotion: if targetUserId === actorId, throw
+        ValidationError('Cannot demote yourself', 'SELF_DEMOTION_DENIED', 403)
+     d. Call authzClient.deleteTuple({
+          user: `user:${targetUserId}`,
+          relation: 'admin',
+          object: 'system:platform',
+        })
+     e. insertAuditLog with action 'admin.user.demoted_platform_admin',
+        context: { targetUserId, actorId }
+     f. Return sanitizeUser(user) with isPlatformAdmin: false added
+
+4. MODIFY getUser in AdminService (or the GET /admin/users/:id route handler):
+   - After fetching user by ID, also call checkIsPlatformAdmin(userId)
+   - Include isPlatformAdmin: boolean in the returned user object
+   - This enriches the existing user detail response without changing the DB schema
+
+5. ADD routes in apps/auth-server/src/routes/admin.ts:
+
+   a. POST /api/v1/admin/users/:id/promote-platform-admin:
+      - Extract context via extractContext(request)
+      - checkPermission(authzClient, user.sub, 'can_manage_tenants', 'system:platform')
+      - Call adminService.promoteToPlatformAdmin(id, user.sub)
+      - Return { data: result }
+
+   b. POST /api/v1/admin/users/:id/demote-platform-admin:
+      - Extract context via extractContext(request)
+      - checkPermission(authzClient, user.sub, 'can_manage_tenants', 'system:platform')
+      - Call adminService.demotePlatformAdmin(id, user.sub)
+      - Return { data: result }
+
+6. ADD tests:
+   File: apps/auth-server/tests/unit/routes/admin-platform-admin.test.ts
+   - Test POST promote returns 200 and writes OpenFGA tuple
+   - Test POST promote returns 409 when user already platform admin
+   - Test POST promote returns 404 for nonexistent user
+   - Test POST promote returns 403 without can_manage_tenants permission
+   - Test POST demote returns 200 and deletes OpenFGA tuple
+   - Test POST demote returns 409 when user not platform admin
+   - Test POST demote returns 403 when actor tries self-demotion
+   - Test GET /admin/users/:id includes isPlatformAdmin field
+
+   File: apps/auth-server/tests/unit/services/admin-service-platform-admin.test.ts
+   - Test checkIsPlatformAdmin returns true when FGA tuple exists
+   - Test checkIsPlatformAdmin returns false when FGA tuple missing
+   - Test promoteToPlatformAdmin writes correct tuple
+   - Test demotePlatformAdmin deletes correct tuple
+   - Test demotePlatformAdmin prevents self-demotion
+
+CONSTRAINTS:
+- Only platform admins (can_manage_tenants on system:platform) can promote/demote
+- A platform admin cannot demote themselves (prevents lockout)
+- Use existing extractContext and checkPermission patterns from admin.ts
+- The OpenFGA tuple format is: user:{userId} → admin → system:platform
+- isPlatformAdmin is derived from OpenFGA check, NOT stored in the database
+- Audit logs must be written for both promote and demote actions
+- No raw SQL — use existing Drizzle queries
+- Secrets never in logs or error messages
+
+VALIDATION:
+pnpm --filter @bastion/auth-server test && pnpm --filter @bastion/auth-server typecheck && pnpm lint
+
+DONE WHEN:
+- POST /api/v1/admin/users/:id/promote-platform-admin writes FGA tuple and returns enriched user
+- POST /api/v1/admin/users/:id/demote-platform-admin deletes FGA tuple and returns enriched user
+- GET /api/v1/admin/users/:id includes isPlatformAdmin in the response
+- Self-demotion is prevented
+- All existing tests still pass
+- All new endpoints have tests covering happy path and error cases

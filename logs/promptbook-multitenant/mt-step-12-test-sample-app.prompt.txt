@@ -1,0 +1,20 @@
+You are the QA Agent. Use your browser tool to test cross-app integration.
+Base URLs: bastion-ui http://localhost:5173, sample-app http://localhost:5174
+
+Read AGENTS.md before starting.
+
+TEST CASE: Configure sample-app with bastion-ui credentials, sign in.
+
+PRECONDITION: bastion-ui, auth-server, sample-app running. Tenant + client from Steps 10-11.
+
+STEPS:
+1. From bastion-ui: get Tenant ID (tenants detail → Integration Guide) and Client ID (clients list)
+2. Navigate to http://localhost:5174 → VERIFY: Setup page or sign-in
+3. On /setup: Enter Tenant ID, Client ID, empty API URL. Click "Save & Connect"
+   → VERIFY: Redirected to /sign-in
+4. Create a user in bastion-ui for this tenant if needed
+5. Sign in at sample-app with that user → VERIFY: Dashboard loads, correct tenant context
+
+IF ANY STEP FAILS: Check ports, CORS, config store, fix, restart, re-test.
+
+DONE WHEN: Sample app configured + sign-in works + correct tenant context.

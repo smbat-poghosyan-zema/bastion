@@ -1,0 +1,47 @@
+All checks pass cleanly. Here's the verification summary:
+
+---
+
+## Verification Report
+
+All checks passed with **zero issues**. No fixes were needed.
+
+### 1. `config/index.ts` — ✅ Correct
+- `rawEnvSchema` has `SOCIAL_AUTH_CALLBACK_URL`, `SOCIAL_AUTH_UI_REDIRECT_URL`, `SOCIAL_AUTH_ENABLED` with proper defaults.
+- `AppConfig` has `socialAuth: { enabled, callbackUrl, uiRedirectUrl }`.
+- `toAppConfig()` maps them correctly from raw env to config.
+
+### 2. `services/social-auth-service.ts` — ✅ Correct
+- `SocialAuthServiceDeps` / `SocialAuthService` interface fully typed, no `any`.
+- `initiateAuthorize`: generates PKCE verifier + nonce, stores state via `stateManager.create()`, builds Logto URL with `direct_sign_in: social:<provider>`.
+- `handleCallback`: consumes state via `stateManager.consume()` (single-use GETDEL semantics), exchanges code, find/create/link user logic in `findOrCreateUser`, stores token data in Valkey ticket with `SOCIAL_AUTH_TICKET_TTL_SECONDS` TTL.
+- `exchangeTicket`: uses `valkey.getdel()` (atomic, single-use), throws `AuthenticationError` on missing ticket.
+- `listLinkedAccounts` / `unlinkAccount`: ownership check (`target.userId !== userId`), alternative auth check (password creds + other identities) before deletion.
+
+### 3. `routes/social-auth.ts` — ✅ Correct
+- 5 routes registered: `POST /authorize`, `GET /callback`, `POST /exchange-ticket`, `GET /accounts`, `DELETE /accounts/:id`.
+- `reply.redirect(redirectUrl)` — **no status code as first arg** (correct Fastify v4 signature; 302 is the default).
+- Zod validation on all external inputs (`socialAuthorizeRequestSchema`, `socialCallbackQuerySchema`, `socialExchangeTicketRequestSchema`).
+- Authenticated routes properly guarded with `{ preHandler: [requireAuth] }`.
+
+### 4. `server.ts` — ✅ Correct
+- `socialAuthService` is wired in `resolveServices` only when `config.socialAuth.enabled && fastify.valkey !== null`.
+- OIDC client, OAuth state manager created dynamically (avoids circular imports).
+- Registered via `fastify.register(socialAuthRoutes, { socialAuthService })` when defined.
+
+### 5. `.env.example` — ✅ Correct
+- Contains `SOCIAL_AUTH_ENABLED`, `SOCIAL_AUTH_CALLBACK_URL`, `SOCIAL_AUTH_UI_REDIRECT_URL` under `# Social Auth` section.
+
+### Test Results
+| Suite | Tests | Result |
+|---|---|---|
+| `social-auth-service.test.ts` | 19 | ✅ Pass |
+| `social-auth.test.ts` (routes) | 15 | ✅ Pass |
+| `social-auth-security.test.ts` | 10 | ✅ Pass |
+| **Total (all suites)** | **643** | **✅ Pass** |
+
+```
+pnpm typecheck  →  19 tasks, 0 errors  ✅
+pnpm lint       →  19 tasks, 0 warnings  ✅
+pnpm test       →  643 tests passed  ✅
+```

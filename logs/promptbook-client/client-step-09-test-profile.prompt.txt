@@ -1,0 +1,17 @@
+IMPORTANT: This step was previously started but interrupted. Check what files and code already exist in the project. Do NOT recreate or overwrite files that already exist and are correct. Continue from where the previous run left off and complete the remaining work.
+
+You are the QA Agent. Use your browser tool to test the Sample App.
+Base URL: http://localhost:5174
+
+TEST CASE: Profile page fetches data from sample-api.
+
+PRECONDITION: Signed in. sample-api running on :4000.
+
+STEPS:
+1. Verify sample-api is running. If not, start it.
+2. Navigate to /profile → VERIFY: Page loads
+3. Check User Info section → VERIFY: Shows sub, email, tenant_id from /sample-api/api/me
+4. Check Notes section → VERIFY: Shows mock notes from /sample-api/api/notes
+
+IF ANY STEP FAILS: check sample-api, JWKS endpoint, Vite proxy. Fix, restart, re-test.
+DONE WHEN: Profile shows user info and notes from sample-api.

@@ -1,0 +1,152 @@
+Read AGENTS.md fully. You are the DB Agent and API Agent creating cross-tenant platform queries and endpoints.
+
+CONTEXT:
+Platform admins need global visibility. Currently all list queries are scoped to a single tenant
+(e.g., listUsersByTenant, findClientAppsByTenant). We need new Drizzle queries that operate
+across all tenants and join with the tenants table to include tenant metadata.
+
+Existing Drizzle table schemas:
+- packages/auth-db/src/schema/users.ts — users table with tenantId FK
+- packages/auth-db/src/schema/tenants.ts — tenants table
+- packages/auth-db/src/schema/client-apps.ts — clientApps table with tenantId FK
+- packages/auth-db/src/schema/roles.ts — roles table with tenantId FK
+- packages/auth-db/src/schema/sessions.ts — sessions table with userId FK
+- packages/auth-db/src/schema/refresh-tokens.ts — refreshTokens table with userId FK
+
+REFERENCE FILES (read these first):
+- packages/auth-db/src/queries/user-queries.ts — listUsersByTenant pattern (pagination, count)
+- packages/auth-db/src/queries/client-app-queries.ts — findClientAppsByTenant pattern
+- packages/auth-db/src/queries/tenant-queries.ts — listTenants pattern
+- packages/auth-db/src/queries/session-queries.ts — session query patterns
+- packages/auth-db/src/queries/index.ts — barrel export file
+- packages/auth-db/src/schema/index.ts — all schema exports
+- apps/auth-server/src/services/admin-service.ts — AdminService interface pattern
+- apps/auth-server/src/routes/admin.ts — route registration pattern
+
+BUILD:
+
+1. CREATE packages/auth-db/src/queries/platform-queries.ts:
+   All queries are cross-tenant (no tenantId filter). Follow existing query patterns.
+
+   a. countAllUsers(db) → SELECT COUNT(*) FROM users
+      Returns number
+
+   b. countAllClients(db) → SELECT COUNT(*) FROM client_apps
+      Returns number
+
+   c. countAllRoles(db) → SELECT COUNT(*) FROM roles
+      Returns number
+
+   d. countAllSessions(db) → SELECT COUNT(*) FROM sessions WHERE expires_at > NOW()
+      Returns number (only active sessions)
+
+   e. countAllTenants(db) → SELECT COUNT(*) FROM tenants
+      Returns number
+
+   f. listAllUsers(db, page, limit) → JOIN users with tenants:
+      SELECT users.*, tenants.name as tenant_name, tenants.slug as tenant_slug
+      FROM users
+      LEFT JOIN tenants ON users.tenant_id = tenants.id
+      ORDER BY users.created_at DESC
+      LIMIT $limit OFFSET ($page - 1) * $limit
+      Also return total count for pagination
+
+   g. listAllClients(db, page, limit) → JOIN client_apps with tenants:
+      SELECT client_apps.*, tenants.name as tenant_name, tenants.slug as tenant_slug
+      FROM client_apps
+      LEFT JOIN tenants ON client_apps.tenant_id = tenants.id
+      ORDER BY client_apps.created_at DESC
+      LIMIT $limit OFFSET ($page - 1) * $limit
+      Also return total count for pagination
+
+   Use Drizzle's .leftJoin() and .select() with column aliases.
+   Use sql<number>`count(*)` for count queries with proper Drizzle patterns.
+
+2. UPDATE packages/auth-db/src/queries/index.ts:
+   - Export all functions from platform-queries.ts:
+     export { countAllUsers, countAllClients, countAllRoles, countAllSessions,
+       countAllTenants, listAllUsers, listAllClients } from './platform-queries.js';
+
+3. ADD platform methods to AdminService:
+   File: apps/auth-server/src/services/admin-service.ts
+
+   a. Add to interface:
+     readonly getPlatformStats: () => Promise<Record<string, unknown>>;
+     readonly listPlatformUsers: (page: number, limit: number) => Promise<Record<string, unknown>>;
+     readonly listPlatformClients: (page: number, limit: number) => Promise<Record<string, unknown>>;
+
+   b. Implement getPlatformStatsOp:
+     - Call all five count functions in parallel using Promise.all
+     - Return { totalUsers, totalClients, totalRoles, totalSessions, totalTenants }
+
+   c. Implement listPlatformUsersOp:
+     - Call listAllUsers(db, page, limit)
+     - Return { data: users.map(sanitizeUser), pagination: { page, limit, total, totalPages } }
+     - Each user object should include tenantName and tenantSlug from the join
+
+   d. Implement listPlatformClientsOp:
+     - Call listAllClients(db, page, limit)
+     - Return { data: clients, pagination: { page, limit, total, totalPages } }
+     - Each client object should include tenantName and tenantSlug from the join
+
+4. ADD routes in apps/auth-server/src/routes/admin.ts:
+   Add under a comment: // --- Platform Admin Endpoints ---
+
+   a. GET /api/v1/admin/platform/stats:
+      - checkPermission(authzClient, user.sub, 'can_read_tenants', 'system:platform')
+        (If can_read_tenants does not exist in the FGA model, use 'can_manage_tenants' instead)
+      - Call adminService.getPlatformStats()
+      - Return { data: stats }
+
+   b. GET /api/v1/admin/platform/users?page=1&limit=20:
+      - checkPermission(authzClient, user.sub, 'can_manage_tenants', 'system:platform')
+      - Parse query params: page (default 1), limit (default 20, max 100)
+      - Call adminService.listPlatformUsers(page, limit)
+      - Return result directly (already has { data, pagination })
+
+   c. GET /api/v1/admin/platform/clients?page=1&limit=20:
+      - checkPermission(authzClient, user.sub, 'can_manage_tenants', 'system:platform')
+      - Parse query params same as above
+      - Call adminService.listPlatformClients(page, limit)
+      - Return result directly
+
+5. ADD tests:
+   File: packages/auth-db/tests/unit/queries/platform-queries.test.ts
+   - Test countAllUsers returns a number
+   - Test countAllTenants returns a number
+   - Test listAllUsers returns users with tenant info
+   - Test listAllUsers pagination works correctly
+   - Test listAllClients returns clients with tenant info
+
+   File: apps/auth-server/tests/unit/routes/admin-platform-endpoints.test.ts
+   - Test GET /admin/platform/stats returns all count fields
+   - Test GET /admin/platform/stats requires platform admin permission
+   - Test GET /admin/platform/users returns paginated users with tenant info
+   - Test GET /admin/platform/users respects page and limit params
+   - Test GET /admin/platform/clients returns paginated clients with tenant info
+   - Test all endpoints return 403 for non-platform admins
+
+   File: apps/auth-server/tests/unit/services/admin-service-platform.test.ts
+   - Test getPlatformStats calls all count queries in parallel
+   - Test listPlatformUsers returns correctly shaped response
+   - Test listPlatformClients returns correctly shaped response
+
+CONSTRAINTS:
+- All cross-tenant queries MUST go through Drizzle — no raw SQL
+- Count queries should use Drizzle's sql`count(*)` pattern
+- Join queries must LEFT JOIN (a user might belong to a deleted tenant)
+- Pagination defaults: page=1, limit=20, max limit=100
+- Only platform admins can access these endpoints
+- Follow existing query patterns exactly (return types, error handling)
+- Sanitize user data before returning (use existing sanitizeUser)
+
+VALIDATION:
+pnpm --filter @bastion/auth-db test && pnpm --filter @bastion/auth-server test && pnpm typecheck
+
+DONE WHEN:
+- GET /api/v1/admin/platform/stats returns { totalUsers, totalClients, totalRoles, totalSessions, totalTenants }
+- GET /api/v1/admin/platform/users returns paginated users with tenant name/slug
+- GET /api/v1/admin/platform/clients returns paginated clients with tenant name/slug
+- All count queries work correctly
+- All join queries include tenant metadata
+- All existing tests still pass

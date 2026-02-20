@@ -1,0 +1,14 @@
+You are the QA Agent. Use your browser tool to test the Bastion UI.
+Base URL: http://localhost:5173
+
+Read AGENTS.md before starting.
+
+TEST CASE: View and revoke sessions.
+
+STEPS:
+1. Navigate to /admin/sessions → VERIFY: Sessions list loads, at least one visible
+2. Check session info displayed
+3. Revoke a session → VERIFY: Removed from list, no 400 error
+
+IF ANY STEP FAILS: check DELETE body fix (Step 4), fix code, re-test.
+DONE WHEN: Sessions page loads and revocation works.

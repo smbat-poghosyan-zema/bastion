@@ -1,0 +1,114 @@
+Read AGENTS.md fully. You are the UI Agent adding cross-tenant tabs to user and client list pages in @bastion/bastion-ui.
+
+REFERENCE FILES (read ALL of these first):
+- apps/bastion-ui/src/pages/admin/users/users-list.tsx — current users list page
+- apps/bastion-ui/src/pages/admin/clients/clients-list.tsx — current clients list page
+- apps/bastion-ui/src/services/platform-api.ts — platformApi with listPlatformUsers, listPlatformClients (created in Step 3)
+- apps/bastion-ui/src/services/users-api.ts — usersApi.listUsers (current tenant scoped)
+- apps/bastion-ui/src/services/clients-api.ts — clientsApi.listClients (current tenant scoped)
+- apps/bastion-ui/src/hooks/use-permissions.ts — isPlatformAdmin flag
+- apps/bastion-ui/src/components/ui/badge.tsx — Badge component
+- apps/bastion-ui/src/components/ui/tabs.tsx — Tabs component (Radix UI tabs from shadcn)
+- apps/bastion-ui/src/components/ui/select.tsx — Select component for filters
+
+BUILD:
+
+1. MODIFY apps/bastion-ui/src/pages/admin/users/users-list.tsx:
+   - Import Tabs, TabsContent, TabsList, TabsTrigger from '@/components/ui/tabs'
+   - Import Badge from '@/components/ui/badge'
+   - Import usePermissions from '@/hooks/use-permissions'
+   - Import platformApi from '@/services/platform-api'
+   - Import Select, SelectContent, SelectItem, SelectTrigger, SelectValue from '@/components/ui/select'
+   - Import tenantsApi from '@/services/tenants-api'
+
+   a. Wrap the existing list content in Tabs:
+      - If isPlatformAdmin: show Tabs with "Current Tenant" (default) and "All Tenants" tabs
+      - If not platform admin: render the existing list without tabs (unchanged behavior)
+
+   b. "Current Tenant" tab content:
+      - Exactly the existing users list (move existing content here)
+      - No changes to existing functionality
+
+   c. "All Tenants" tab content:
+      - New useQuery with queryKey: ['platform', 'users', page, limit]
+      - queryFn: platformApi.listPlatformUsers(page, limit)
+      - enabled: activeTab === 'all-tenants'
+      - Table columns: Name, Email, Status, Tenant (new), Created
+      - "Tenant" column shows: Badge with tenant name, tooltip with tenant slug
+      - Add tenant filter dropdown above the table:
+        * Fetch tenant list via tenantsApi.listTenants()
+        * Select component: "All Tenants" (default) + each tenant name
+        * When a tenant is selected, filter the displayed list client-side
+          (or pass as query param if the backend supports it)
+      - Pagination: same DataTable pagination pattern as current tenant view
+      - Each row links to /admin/users/:id (same detail page)
+
+   d. Track active tab in local state: const [activeTab, setActiveTab] = useState('current-tenant')
+
+2. MODIFY apps/bastion-ui/src/pages/admin/clients/clients-list.tsx:
+   Same pattern as users-list.tsx:
+
+   a. If isPlatformAdmin: show Tabs with "Current Tenant" and "All Tenants"
+   b. "Current Tenant" tab: existing client list
+   c. "All Tenants" tab:
+      - useQuery with queryKey: ['platform', 'clients', page, limit]
+      - queryFn: platformApi.listPlatformClients(page, limit)
+      - Table columns: Name, Type, Tenant (new), Created
+      - Tenant column with Badge showing tenant name
+      - Tenant filter dropdown (same as users)
+      - Pagination matching existing pattern
+      - Each row links to /admin/clients/:id
+
+3. ADD tests:
+   File: apps/bastion-ui/src/tests/unit/pages/users-list-platform.test.tsx
+   - Test tabs are visible when isPlatformAdmin is true
+   - Test tabs are hidden when isPlatformAdmin is false
+   - Test "Current Tenant" tab shows tenant-scoped users
+   - Test "All Tenants" tab shows users from all tenants
+   - Test "All Tenants" tab shows Tenant column with badges
+   - Test tenant filter dropdown filters the list
+   - Test defaulting to "Current Tenant" tab
+
+   File: apps/bastion-ui/src/tests/unit/pages/clients-list-platform.test.tsx
+   - Test tabs visible/hidden based on isPlatformAdmin
+   - Test "All Tenants" tab shows clients with tenant info
+   - Test tenant filter works for clients
+
+   Update MSW handlers:
+   - Add handler for GET /api/v1/admin/platform/users:
+     Return { data: [
+       { id: 'u1', email: 'admin@acme.test', displayName: 'Admin', status: 'active',
+         tenantId: 'tenant-1', tenantName: 'Acme Corp', tenantSlug: 'acme-corp',
+         createdAt: '2026-01-01', updatedAt: '2026-01-01' },
+       { id: 'u2', email: 'user@other.test', displayName: 'Other User', status: 'active',
+         tenantId: 'tenant-2', tenantName: 'Other Org', tenantSlug: 'other-org',
+         createdAt: '2026-01-15', updatedAt: '2026-01-15' },
+     ], pagination: { page: 1, limit: 20, total: 2, totalPages: 1 } }
+   - Add handler for GET /api/v1/admin/platform/clients:
+     Return { data: [
+       { id: 'c1', name: 'Web App', type: 'spa', tenantId: 'tenant-1',
+         tenantName: 'Acme Corp', tenantSlug: 'acme-corp', createdAt: '2026-01-01' },
+       { id: 'c2', name: 'Mobile App', type: 'mobile', tenantId: 'tenant-2',
+         tenantName: 'Other Org', tenantSlug: 'other-org', createdAt: '2026-02-01' },
+     ], pagination: { page: 1, limit: 20, total: 2, totalPages: 1 } }
+
+CONSTRAINTS:
+- Tabs only appear for platform admins — non-platform admins see exactly the existing view
+- "Current Tenant" tab is the default — cross-tenant view is opt-in
+- Cross-tenant queries only fire when the "All Tenants" tab is active (enabled flag)
+- Tenant filter is client-side filtering of already-fetched data (keep it simple)
+- Row click navigates to the same detail page regardless of tab
+- Keep each file under 300 lines — extract tab content into sub-components if needed
+- Follow existing DataTable and pagination patterns
+
+VALIDATION:
+pnpm --filter @bastion/bastion-ui typecheck
+pnpm --filter @bastion/bastion-ui build
+pnpm --filter @bastion/bastion-ui test
+
+DONE WHEN:
+- Platform admins see tabs on users list and clients list pages
+- "All Tenants" tab shows users/clients from all tenants with tenant badges
+- Tenant filter dropdown filters the cross-tenant list
+- Non-platform admins see unchanged list pages
+- All existing tests still pass

@@ -1,0 +1,32 @@
+You are the QA Agent. Use your browser tool to test the Bastion UI.
+Base URL: http://localhost:5173
+
+Read AGENTS.md before starting.
+
+TEST CASE: Full social auth UI regression.
+
+STEPS:
+1. Navigate to /sign-in
+   → VERIFY: Form + "Continue with Google" button + "or continue with" divider
+
+2. Sign in with existing account → VERIFY: Dashboard loads
+
+3. Click "Settings" in sidebar → VERIFY: Settings with MFA/Connected Accounts tabs
+
+4. Click "Connected Accounts" tab → VERIFY: /admin/settings/social, page loads
+
+5. Check content → VERIFY: Connect button or linked account card, no errors
+
+6. If Connect button: click it → VERIFY: Redirect attempt (API call succeeds)
+   Navigate back to /admin/settings/social
+
+7. Click MFA tab → VERIFY: MFA settings loads
+
+8. Click Connected Accounts tab → VERIFY: Page loads correctly
+
+9. Sign out → VERIFY: /sign-in, Google button visible, cannot access /admin/settings/social
+
+10. Sign back in → VERIFY: Dashboard, Settings → Connected Accounts still works
+
+IF ANY STEP FAILS: screenshot, check logs, fix, restart, resume from failed step.
+DONE WHEN: All 10 steps pass. Social auth UI integration verified.

@@ -1,0 +1,74 @@
+Read AGENTS.md fully. You are the Test Agent.
+
+TASK: Rewrite tests for the Arctic migration. There are 3 test files to update and 1 to replace.
+
+1. REPLACE packages/auth-core/tests/unit/oauth/oidc-client.test.ts
+   → RENAME to social-provider.test.ts (delete old file, create new one)
+
+   Test the createSocialProvider factory:
+   a. "should build authorization URL with correct params":
+      - Mock the Arctic Google class (vi.mock('arctic'))
+      - Verify createAuthorizationURL is called with state, codeVerifier, scopes
+      - Verify the returned URL is wrapped in ok()
+
+   b. "should return error when authorization URL building fails":
+      - Mock Google.createAuthorizationURL to throw
+      - Verify err() with SOCIAL_AUTH_URL_FAILED code
+
+   c. "should exchange code and return user info":
+      - Mock Google.validateAuthorizationCode to return mock OAuth2Tokens
+      - Mock jose.decodeJwt to return mock claims (sub, email, email_verified, name, picture)
+      - Mock global fetch for the Google userinfo endpoint
+      - Verify the returned OIDCUserInfo has correct fields
+
+   d. "should return error when code exchange fails":
+      - Mock Google.validateAuthorizationCode to throw
+      - Verify err() with SOCIAL_CODE_EXCHANGE_FAILED code
+
+   e. "generatePKCECodeVerifier should return a string":
+      - Call generatePKCECodeVerifier(), verify it returns a non-empty string
+
+   f. "generateOAuthState should return a string":
+      - Call generateOAuthState(), verify it returns a non-empty string
+
+   g. "generateOAuthNonce should return a string":
+      - Call generateOAuthNonce(), verify it returns a non-empty string
+
+2. UPDATE apps/auth-server/tests/unit/services/social-auth-service.test.ts:
+   - Update the mock OIDCClient to NOT include directSignIn in assertions
+   - If any test asserts that buildAuthorizationUrl was called with directSignIn,
+     remove that assertion
+   - Update any Logto-referencing URLs in test expectations
+     (e.g., 'https://logto.test/oidc/auth?...' → 'https://accounts.google.com/o/oauth2/auth?...'
+     or just use a generic 'https://oauth.test/authorize?state=...')
+   - Verify all 5 service methods still have tests: initiateAuthorize, handleCallback,
+     exchangeTicket, listLinkedAccounts, unlinkAccount
+
+3. UPDATE apps/auth-server/tests/unit/routes/social-auth.test.ts:
+   - Update any mock return values that reference Logto URLs
+   - Replace 'https://logto.test/...' with 'https://accounts.google.com/...' or generic URLs
+
+4. UPDATE apps/auth-server/tests/unit/config/index.test.ts:
+   - Remove tests for LOGTO_APP_ID, LOGTO_APP_SECRET, LOGTO_ENDPOINT, LOGTO_MANAGEMENT_API_RESOURCE
+   - Add tests for GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET validation:
+     * "should fail when SOCIAL_AUTH_ENABLED is true and GOOGLE_CLIENT_ID is empty"
+     * "should pass when SOCIAL_AUTH_ENABLED is false and Google vars are empty"
+   - Update the valid environment fixture to include GOOGLE_CLIENT_ID/SECRET instead of LOGTO_*
+
+5. CHECK for any other test files that reference logto/Logto/LOGTO:
+   grep -r "logto\|Logto\|LOGTO" --include="*.test.ts" apps/ packages/
+   Update any remaining references.
+
+CONSTRAINTS:
+- Follow test naming: `should [expected behavior] when [condition]`
+- Use Arrange/Act/Assert pattern
+- Reset mocks between tests (afterEach)
+- No snapshot tests for auth logic
+- All tests must be isolated (no execution order dependency)
+
+VALIDATION:
+pnpm test
+ALL tests across ALL packages must pass. Fix any failures.
+Then run:
+pnpm typecheck && pnpm lint
+Fix until all three pass with zero errors.

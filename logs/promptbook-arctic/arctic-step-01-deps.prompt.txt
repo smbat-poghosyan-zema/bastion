@@ -1,0 +1,26 @@
+Read AGENTS.md fully. You are the Core Agent.
+
+TASK: Replace the openid-client npm dependency with arctic and update dependency governance docs.
+
+1. Update packages/auth-core/package.json:
+   - Remove "openid-client" from dependencies
+   - Add "arctic" (latest stable v3.x) to dependencies
+   - Run: cd packages/auth-core && pnpm install
+
+2. Update AGENTS.md Section 13.1 (Approved Dependencies — Runtime):
+   - Remove the line mentioning `openid-client`
+   - Add `arctic` with a brief note: "Arctic (direct OAuth provider integration)"
+   - In the project identity table at the top, change:
+     - **OIDC Client** row: from "openid-client v6.x (by @panva)" to "Arctic v3.x (direct OAuth)"
+     - **IdP** row: from "Logto (self-hosted, OSS)" to "Direct OAuth via Arctic (no external IdP)"
+
+3. Update CLAUDE.md in the same way if it has matching sections:
+   - Same dependency list and identity table changes as AGENTS.md
+   - Search for any Logto-specific instructions and remove/update them
+
+4. Do NOT modify any source code yet — only package.json and documentation files.
+
+VALIDATION:
+pnpm install && pnpm typecheck
+If typecheck fails because source files still import openid-client, that's EXPECTED at this step.
+Just verify pnpm install succeeds and the arctic package is in node_modules.

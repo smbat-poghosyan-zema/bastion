@@ -1,0 +1,24 @@
+All tasks complete. Here's a summary of everything that was done:
+
+## Summary
+
+### Files Modified
+1. **`apps/bastion-ui/src/services/tenants-api.ts`** — Added `updateTenant(id, body)` method using `apiClient.patch`
+2. **`apps/bastion-ui/src/tests/mocks/handlers.ts`** — Added `PATCH /api/v1/admin/tenants/:id` MSW handler
+3. **`apps/bastion-ui/src/pages/admin/tenants/tenant-detail.tsx`** — Replaced read-only detail card with:
+   - **Tabs**: "Details" + "Integration Guide"
+   - **Details tab**: `TenantEditForm` (edit form) + delete button
+   - **Integration Guide tab**: Tenant ID with copy-to-clipboard, Quick Start with SDK code snippets (install, init, authenticate)
+4. **`apps/bastion-ui/src/pages/admin/tenants/tenants-list.tsx`** — Added "Tenant ID" column and "Current" badge for active tenant
+5. **`apps/bastion-ui/src/tests/unit/services/api-services.test.ts`** — Added `updateTenant` API test
+6. **`apps/bastion-ui/src/tests/unit/pages/tenant-detail.test.tsx`** — Rewrote with 12 tests covering tabs, edit form, integration guide, and delete
+7. **`apps/bastion-ui/src/tests/unit/pages/tenants-list.test.tsx`** — Added test for Tenant ID column
+
+### Files Created
+1. **`apps/bastion-ui/src/components/forms/tenant-edit-form.tsx`** — React Hook Form with Zod validation, `name` and `plan` fields pre-filled from tenant data
+
+### Validation Results
+- **typecheck**: passed
+- **lint**: 0 errors (3 pre-existing warnings in UI components)
+- **build**: passed
+- **test**: 277/277 tests passed (37 test files)

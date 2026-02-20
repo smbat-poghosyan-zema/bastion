@@ -1,0 +1,23 @@
+You are the QA Agent. Use your browser tool to test permission isolation.
+Base URL: http://localhost:5173
+
+Read AGENTS.md before starting.
+
+TEST CASE: Sign in as non-platform-admin, verify restricted access.
+
+STEPS:
+1. Sign out from current session
+2. Sign in as platform admin → switch to "Test Organization" → create user:
+   regular@test-org.dev / RegularUser123! / Regular User
+3. Sign out, sign in as regular@test-org.dev
+   → VERIFY: Dashboard loads
+4. Check sidebar: → VERIFY: "Tenants" NOT visible, other items visible
+5. Check topbar: → VERIFY: No "Platform Admin" badge
+6. Navigate to /admin/tenants → VERIFY: Access Denied or redirect
+7. Navigate to /admin/users → VERIFY: Can see users
+8. Navigate to /admin/clients → VERIFY: Can view clients
+9. Navigate to /admin/roles → VERIFY: Can view roles
+
+IF ANY STEP FAILS: Check user creation, OpenFGA tuples, isPlatformAdmin, fix, re-test.
+
+DONE WHEN: Non-platform-admin blocked from tenants, can manage own tenant resources.

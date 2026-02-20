@@ -1,0 +1,25 @@
+## Test Case Complete - ALL STEPS PASSED
+
+### Summary
+
+| Step | Description | Result |
+|------|-------------|--------|
+| 1 | Tenants list page loads with existing tenants | PASS |
+| 2 | "Create Tenant" button opens creation form | PASS |
+| 3 | Form submission with Name/Slug/Plan succeeds | PASS |
+| 4 | Detail page shows correct name, slug, plan | PASS |
+| 5 | New tenant appears in tenants list | PASS |
+| 6 | Tenant switcher includes new tenant, switching works | PASS |
+| 7 | Dashboard refreshes with new tenant data | PASS |
+
+### Bug Found & Fixed
+
+**Issue:** `createTenantOp()` in `apps/auth-server/src/services/admin-service.ts` did not write an OpenFGA membership tuple for the creating platform admin. This meant newly created tenants were invisible in the tenant switcher.
+
+**Fix:** Added `authzClient.writeTuple()` call after tenant insertion to write a `user:{actorId} → member → tenant:{tenantId}` relationship in OpenFGA, matching the existing pattern used in `createUserOp()`.
+
+**Files modified:**
+- `apps/auth-server/src/services/admin-service.ts` — Added OpenFGA tuple write in `createTenantOp`
+- `apps/auth-server/tests/unit/services/admin-service.test.ts` — Added assertion for the new `writeTuple` call
+
+**Tests:** All 65 unit tests pass.

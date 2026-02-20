@@ -1,0 +1,32 @@
+All done. Here's a summary of what was built:
+
+## Files Created
+
+### Form Components
+- **`src/components/forms/mfa-totp-form.tsx`** — 6-digit TOTP code input with auto-submit on 6 digits, numeric-only filtering, letter-spaced mono font, loading/error states
+- **`src/components/forms/mfa-backup-code-form.tsx`** — Backup code text input with mono font, loading/error states
+
+### Pages
+- **`src/pages/auth/mfa-challenge.tsx`** — Reads `mfaPending` from auth store; redirects to `/sign-in` if null; shows Tabs (Authenticator / Backup code) when both methods available; calls `completeMfa()` on submit; navigates to dashboard on success
+- **`src/pages/auth/mfa-enroll.tsx`** — 3-step wizard:
+  1. QR code display (via `qrcode.react`) + copyable manual secret
+  2. TOTP verification using `MfaTotpForm`
+  3. Backup codes grid with "Copy all codes" button + warning
+  - Progress indicator with step circles and connecting lines
+- **`src/pages/admin/settings/mfa-settings.tsx`** — Protected settings page using TanStack Query for MFA status; enable/disable TOTP with `ConfirmDialog`; backup codes section with regeneration and copy functionality
+
+### Tests
+- **`src/tests/unit/components/mfa-totp-form.test.tsx`** — 9 tests: rendering, numeric-only input, auto-submit, disabled states, error display, max length
+- **`src/tests/integration/mfa-challenge.test.tsx`** — 7 tests: rendering, redirect when no MFA pending, tabs visibility, TOTP submit + navigation, error handling, backup code tab
+- **`src/tests/unit/pages/mfa-enroll.test.tsx`** — 7 tests: QR code display, step navigation, verification flow, backup codes display, error handling, Done navigation
+
+### Files Modified
+- **`src/app.tsx`** — Updated imports from placeholder to real MFA page components
+- **`src/pages/placeholder.tsx`** — Removed `MfaChallengePage`, `MfaEnrollPage`, `MfaSettingsPage` exports
+- **`src/tests/mocks/handlers.ts`** — Added MSW handlers for all MFA endpoints (status, enroll, verify enrollment, disable, backup codes, verify with error handling)
+
+### Verification Results
+- `pnpm typecheck` — **0 errors**
+- `pnpm lint` — **0 errors** (3 pre-existing warnings in shadcn/ui files)
+- `pnpm build` — **success**
+- `pnpm test` — **59 tests passed across 10 files**

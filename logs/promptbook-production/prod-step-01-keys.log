@@ -1,0 +1,41 @@
+## Summary
+
+### What was done
+
+**Problem**: The auth-server generated a fresh ES256 key pair on every restart, invalidating all previously issued access tokens.
+
+**Fix applied**:
+
+1. **`serializeKeyPair` / `deserializeKeyPair` already existed** in `packages/auth-core/src/tokens/signing-keys.ts` with full test coverage (round-trip, error handling, edge cases).
+
+2. **Modified `apps/auth-server/src/server.ts`**:
+   - Added imports for `serializeKeyPair`, `deserializeKeyPair`, and related types
+   - Replaced the direct `generateES256KeyPair('bastion-dev-key-1')` call with `resolveSigningKeyPair(fastify, 'bastion-key-1')`
+   - Added new exported function `resolveSigningKeyPair()` that:
+     - Tries to `GET` cached key pair from Valkey at `bastion:signing-keys:es256`
+     - If found, deserializes and returns it
+     - If not found or corrupted, generates a new pair and `SET`s it in Valkey (no expiration)
+     - Gracefully handles Valkey failures (read or write) by falling back to in-memory generation
+   - Fixed a pre-existing import order lint issue (`drizzle-orm/node-postgres` before `fastify`)
+
+3. **Added tests** in `apps/auth-server/tests/unit/resolve-signing-key-pair.test.ts` (7 tests):
+   - Returns cached key pair from Valkey when one exists
+   - Generates new key pair and stores when Valkey is empty
+   - Falls back to generation when Valkey read fails
+   - Works when Valkey is null (no Valkey configured)
+   - Falls back when cached data is corrupted
+   - Returns key pair even when Valkey write fails
+   - Falls back when Valkey returns invalid JSON
+
+### Validation results
+- `pnpm --filter @bastion/auth-core test` — 245 tests pass
+- `pnpm --filter @bastion/auth-server test` — 444 tests pass
+- `pnpm typecheck` — 16/16 tasks pass
+- `pnpm lint` — 2 pre-existing errors only (no new errors introduced)
+
+### Handoff Note
+- **Files created**: `apps/auth-server/tests/unit/resolve-signing-key-pair.test.ts`
+- **Files modified**: `apps/auth-server/src/server.ts`
+- **New env vars**: None
+- **Assumptions**: Key ID defaults to `'bastion-key-1'` (hardcoded). A future enhancement could make this configurable via env var.
+- **Known gaps**: The 2 pre-existing lint errors (`no-console` in `start()` and import order in `auth-service.ts`) remain unfixed as they're outside the scope of this change.

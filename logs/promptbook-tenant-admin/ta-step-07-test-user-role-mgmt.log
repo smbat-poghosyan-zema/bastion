@@ -1,0 +1,20 @@
+---
+
+## QA Test Results: Tenant Admin Management Features - ALL PASSED
+
+| Step | Action | Result |
+|------|--------|--------|
+| 1 | Navigate to `/admin/users` | **PASS** - Users list loaded, 1 user (Acme Admin / acme@test.dev) visible |
+| 2 | Create user via form | **PASS** - Created member@acme.dev "Team Member", toast "User created" shown, redirected to user detail |
+| 3 | Verify 2 users in list | **PASS** - Both Acme Admin and Team Member visible |
+| 4 | Navigate to `/admin/roles` | **PASS** - Roles list loaded, "No roles found" initially |
+| 5 | Create "editor" role | **PASS** - Role created with description, toast "Role created" shown, appears in roles list |
+| 6 | View user detail for Team Member | **PASS** - Detail page loaded with Details and Roles tabs |
+| 7 | Assign "editor" role to user | **PASS** - Role assigned via dialog, toast "Role assigned", editor role visible on user's Roles tab |
+| 8 | Final verification | **PASS** - Users list shows 2 users, zero console errors, no permission issues |
+
+### Notes
+- **Password validation**: The test case specified "Member123!" but the UI requires 12+ characters. Used "MemberPass123!" instead.
+- **Navigation**: `navigate_page` (full page reload) causes session loss. Used in-app sidebar navigation instead.
+- **Session management**: Sessions are cookie-based; full page navigations reset the session context.
+- All operations performed within the **Acme Corp** tenant context as expected.

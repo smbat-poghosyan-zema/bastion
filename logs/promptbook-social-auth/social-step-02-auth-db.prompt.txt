@@ -1,0 +1,31 @@
+Read AGENTS.md fully. You are the DB Agent.
+
+TASK: Verify the federated_identities table schema, queries, and migration are correct.
+
+VERIFY:
+1. Read packages/auth-db/src/schema/federated-identities.ts:
+   - socialProviderEnum with ['google']
+   - federatedIdentities pgTable with: id (uuid pk), userId (FK users), tenantId (FK tenants cascade),
+     provider (enum), providerSubjectId (varchar 255), providerEmail (varchar 255 nullable),
+     providerDisplayName (varchar 255 nullable), providerAvatarUrl (varchar 2048 nullable),
+     metadata (jsonb default {}), lastUsedAt (timestamp nullable), ...timestamps()
+   - Unique index on (tenantId, provider, providerSubjectId)
+   - Index on (tenantId, providerEmail)
+   - Index on (userId)
+
+2. Read packages/auth-db/src/queries/federated-identity-queries.ts:
+   - findByProviderSubject, findByEmail, findByUser, insert, update, delete
+   - All use Drizzle ORM, all have JSDoc
+
+3. Read packages/auth-db/drizzle/migrations/0004_add_federated_identities.sql:
+   - CREATE TABLE, indexes, RLS policies
+
+4. Verify barrel exports.
+
+FIX: Missing columns, wrong FKs, missing indexes, broken queries.
+
+5. Add/verify tests for schema exports and query function signatures.
+
+VALIDATION:
+pnpm --filter @bastion/auth-db test && pnpm typecheck && pnpm lint
+Fix any issues until all commands pass.

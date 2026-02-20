@@ -1,0 +1,20 @@
+Read AGENTS.md fully. You are the API Agent.
+
+PROBLEM: Sign-out may not properly send the refresh token to the server, and may not fully clear client-side state.
+
+FIX:
+1. Read apps/bastion-ui/src/stores/auth-store.ts. Find the signOut/logout function.
+2. Read apps/auth-server/src/routes/auth.ts. Find the logout endpoint and what it expects.
+
+3. Fix the UI signOut function:
+   a. Send the stored refresh token in the logout request body
+   b. On success OR failure, clear ALL auth state (tokens, user info)
+   c. Clear react-query cache (queryClient.clear())
+   d. Redirect to /sign-in
+   e. Never throw errors if logout API fails — always sign out locally
+
+4. Make sure the token refresh interceptor doesn't try to refresh during logout.
+
+VALIDATION:
+pnpm --filter @bastion/bastion-ui typecheck && pnpm --filter @bastion/bastion-ui lint
+Fix any issues until all commands pass.

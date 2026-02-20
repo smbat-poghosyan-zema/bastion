@@ -1,0 +1,20 @@
+All done. Here's what was created:
+
+## `apps/sample-app/` — Bastion Auth Demo SPA
+
+**Files created:**
+
+| File | Purpose |
+|---|---|
+| `package.json` | `@bastion/sample-app` with all specified deps/devDeps/scripts |
+| `tsconfig.json` | Extends `tsconfig.base.json`, JSX react-jsx, `@/*` path alias |
+| `vite.config.ts` | React + Tailwind plugins, port 5174, `/api`→:3000 and `/sample-api`→:4000 proxies |
+| `index.html` | Entry HTML with "Sample App — Bastion Auth Demo" title |
+| `src/globals.css` | Tailwind CSS v4 import |
+| `src/config/env.ts` | Exports `VITE_TENANT_ID` and `VITE_SAMPLE_API_URL` |
+| `src/main.tsx` | React 19 createRoot entry point |
+| `src/app.tsx` | Placeholder App component |
+| `src/vite-env.d.ts` | Vite client type reference |
+| `README.md` | Purpose, setup, config, scripts, architecture docs |
+
+**Validation:** `typecheck` and `lint` both pass cleanly.

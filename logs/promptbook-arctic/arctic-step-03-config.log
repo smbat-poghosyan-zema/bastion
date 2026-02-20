@@ -1,0 +1,45 @@
+All changes are complete. Here's a summary of what was done:
+
+## Changes Made
+
+### 1. `apps/auth-server/src/config/index.ts`
+- **Removed** `LOGTO_ENDPOINT`, `LOGTO_APP_ID`, `LOGTO_APP_SECRET`, `LOGTO_MANAGEMENT_API_RESOURCE` from `rawEnvSchema`
+- **Added** `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` (both `z.string().trim().min(1).default('')`)
+- **Added** `superRefine` conditional validation: when `SOCIAL_AUTH_ENABLED` is true, both Google fields must be non-empty
+- **Removed** the `logto` section from the `AppConfig` interface
+- **Added** `google: { clientId, clientSecret }` nested under `socialAuth` in `AppConfig`
+- **Removed** `logto` mapping from `toAppConfig()`
+- **Added** `google: { clientId: raw.GOOGLE_CLIENT_ID, clientSecret: raw.GOOGLE_CLIENT_SECRET }` in `toAppConfig()` under `socialAuth`
+
+### 2. `apps/auth-server/src/server.ts`
+- Replaced `createOIDCClient` with `createSocialProvider` in the dynamic import
+- Updated the provider instantiation to use `config.socialAuth.google.clientId` / `.clientSecret` (removed `issuerUrl` and the Logto-specific endpoint construction)
+- Updated the comment from "OIDC client for Logto" to "social provider adapter"
+
+### 3. `apps/auth-server/src/services/social-auth-service.ts`
+- Removed `directSignIn` variable and its usage in `buildAuthorizationUrl` call
+- Updated JSDoc: "Logto authorization URL" → "OAuth provider authorization URL", "OAuth callback from Logto" → "OAuth callback from the identity provider"
+
+### 4. `apps/auth-server/tests/helpers/config.ts`
+- Removed `LOGTO_*` fields from `createTestEnv()`
+- Added `GOOGLE_CLIENT_ID: 'test-google-client-id'` and `GOOGLE_CLIENT_SECRET: 'test-google-secret'`
+- Removed `logto` section from `createTestConfig()`
+- Added `socialAuth` section (with `enabled: false` and `google` credentials) to `createTestConfig()`
+
+Both `pnpm --filter @bastion/auth-server typecheck` and `pnpm --filter @bastion/auth-server lint` pass with zero errors.
+
+## Handoff Note
+
+**Files modified:**
+- `apps/auth-server/src/config/index.ts`
+- `apps/auth-server/src/server.ts`
+- `apps/auth-server/src/services/social-auth-service.ts`
+- `apps/auth-server/tests/helpers/config.ts`
+
+**New environment variables:** `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` (required when `SOCIAL_AUTH_ENABLED=true`)
+
+**Removed environment variables:** `LOGTO_ENDPOINT`, `LOGTO_APP_ID`, `LOGTO_APP_SECRET`, `LOGTO_MANAGEMENT_API_RESOURCE`
+
+**Assumptions:** `createSocialProvider` is already fully implemented in `@bastion/auth-core` and the `OIDCClient` type alias makes it a drop-in replacement — confirmed by inspecting `social-provider.ts`.
+
+**Known gaps for next agent (Step 4 — Test Agent):** Unit/integration tests for social auth service and config parsing likely need updating to reflect the removed `directSignIn` parameter, new `google` config structure, and the conditional `superRefine` validation logic.

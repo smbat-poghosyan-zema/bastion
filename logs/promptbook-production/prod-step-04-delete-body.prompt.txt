@@ -1,0 +1,23 @@
+Read AGENTS.md fully. You are the API Agent.
+
+PROBLEM: The bastion-ui API client sends DELETE requests with Content-Type: application/json and an empty body. Fastify rejects empty JSON bodies with 400.
+
+FIX:
+1. Read apps/bastion-ui/src/lib/api-client.ts. Find how HTTP requests are constructed.
+
+2. Fix the request builder for DELETE method:
+   - Do NOT set Content-Type for DELETE requests unless body is explicitly provided
+   - Do NOT set body for DELETE requests unless explicitly provided
+
+3. Check these files for DELETE calls that pass empty bodies:
+   - apps/bastion-ui/src/pages/admin/sessions/sessions-list.tsx
+   - apps/bastion-ui/src/pages/admin/users/ (user delete)
+   - apps/bastion-ui/src/pages/admin/clients/ (client delete)
+   - apps/bastion-ui/src/pages/admin/roles/ (role delete)
+   - apps/bastion-ui/src/pages/admin/tenants/ (tenant delete)
+
+4. If auth-server DELETE endpoints expect a body (e.g., sessionId in body), keep the body. The fix is specifically for DELETE calls that send EMPTY bodies.
+
+VALIDATION:
+pnpm --filter @bastion/bastion-ui typecheck && pnpm --filter @bastion/bastion-ui lint
+Fix any issues until all commands pass.

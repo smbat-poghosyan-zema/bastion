@@ -1,0 +1,11 @@
+Zero Logto references remain. Here's a summary of what was changed:
+
+**Files modified:**
+
+1. `apps/bastion-ui/src/tests/mocks/handlers.ts:770` — Replaced mock `redirectUrl` from `https://logto.test/oidc/auth?state=mock-state&client_id=test` to `https://accounts.google.com/o/oauth2/v2/auth?state=mock-state&client_id=test`.
+
+2. `apps/bastion-ui/src/components/forms/social-sign-in-button.tsx:57` — Updated JSDoc comment from "Logto authorization URL" to "OAuth provider authorization URL".
+
+3. `apps/bastion-ui/src/components/forms/social-sign-in-button.tsx:69` — Updated inline `// WHY:` comment from "Logto authorization URL" to "OAuth provider authorization URL".
+
+**Validation results:** 52 test files / 435 tests passed, build succeeded, typecheck clean, lint 0 errors.

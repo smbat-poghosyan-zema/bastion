@@ -1,0 +1,51 @@
+You are the QA Agent. Use your browser tool to test the Bastion UI.
+Base URL: http://localhost:5173
+
+Read AGENTS.md before starting.
+
+TEST CASE: Create a new tenant and verify it appears in listings, detail page, and tenant switcher.
+
+PRECONDITION: Signed in as platform admin (from Step 8).
+
+STEPS:
+1. Navigate to http://localhost:5173/admin/tenants
+   → VERIFY: Tenants list page loads
+   → VERIFY: At least one tenant visible (Acme Corp from seed)
+
+2. Click "Create Tenant" button
+   → VERIFY: Tenant creation form appears
+
+3. Fill in the form:
+   - Name: "PA Test Org"
+   - Slug: "pa-test-org"
+   - Plan: "pro"
+   Click submit
+   → VERIFY: Success toast ("Tenant created" or similar)
+   → VERIFY: Redirected to tenant detail or tenant list
+
+4. If redirected to detail page:
+   → VERIFY: Name shows "PA Test Org"
+   → VERIFY: Slug shows "pa-test-org"
+   → VERIFY: Plan badge shows "pro"
+   If redirected to list, click on "PA Test Org":
+   → VERIFY: Same checks as above
+
+5. Navigate back to tenants list (/admin/tenants):
+   → VERIFY: "PA Test Org" appears in the list
+
+6. Open the tenant switcher in the topbar:
+   → VERIFY: "PA Test Org" appears as an option in the switcher
+   Click "PA Test Org" to switch
+   → VERIFY: Toast "Switched to PA Test Org" appears
+   → VERIFY: Dashboard refreshes and shows data for the new tenant
+
+7. Check dashboard after switch:
+   → VERIFY: Current Tenant section shows stats for "PA Test Org"
+   → VERIFY: Stats may show 0 users, 0 clients (empty new tenant)
+
+IF ANY STEP FAILS:
+1. Take screenshot, check logs, check console errors
+2. Check if tenant creation API returned success
+3. Fix code, validate, restart if needed, re-test
+
+DONE WHEN: Create tenant → appears in list → detail page shows data → tenant switcher includes it → switching updates dashboard.

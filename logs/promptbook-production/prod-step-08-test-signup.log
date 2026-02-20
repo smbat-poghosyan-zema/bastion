@@ -1,0 +1,17 @@
+The 403s are authorization errors - the newly signed-up user doesn't have admin permissions (`AUTHZ_PERMISSION_DENIED`). This is **expected and correct behavior** - a freshly registered user shouldn't automatically get admin access.
+
+The dashboard itself loads fine (no 500 errors), and it gracefully handles the 403s by showing "0" for the admin-only stats while correctly showing the session count (1 active session) from the non-admin endpoint that succeeded.
+
+## Test Results Summary
+
+| Step | Result | Details |
+|------|--------|---------|
+| 1. Sign-up form visible | **PASS** | Form shows Display name, Email, Password, Confirm password fields |
+| 2. Form submission | **PASS** | Account created successfully (201), redirected to `/admin/dashboard` |
+| 3. Dashboard loads | **PASS** | Dashboard renders with stats cards, no 500 errors |
+
+**Notes:**
+- First attempt with `TestPassword123!` failed with `PASSWORD_BREACHED` (400) - the HaveIBeenPwned breach check correctly rejected it. Used a stronger unique password on retry.
+- Admin API endpoints return 403 for the new user (expected - no admin role assigned). The dashboard gracefully shows "0" for those stats.
+- The sessions endpoint returns 200 with 1 active session, confirming the user is properly authenticated.
+- The UI did **not** display the breach error to the user on the first attempt (form stayed unchanged with no visible error message). This could be a UX improvement worth investigating - the toast notification area exists but wasn't populated.

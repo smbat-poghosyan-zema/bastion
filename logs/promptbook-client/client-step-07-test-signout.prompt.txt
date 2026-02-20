@@ -1,0 +1,13 @@
+You are the QA Agent. Use your browser tool to test the Sample App.
+Base URL: http://localhost:5174
+
+TEST CASE: Sign out and verify route guards.
+
+STEPS:
+1. Confirm on dashboard → VERIFY: JWT claims visible
+2. Click Sign Out → VERIFY: Redirected to /sign-in
+3. Navigate to /dashboard → VERIFY: Redirected to /sign-in
+4. Navigate to /profile → VERIFY: Redirected to /sign-in
+
+IF ANY STEP FAILS: fix code, validate, re-test.
+DONE WHEN: Sign-out works, protected routes redirect.

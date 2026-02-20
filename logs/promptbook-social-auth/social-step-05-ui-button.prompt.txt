@@ -1,0 +1,37 @@
+Read AGENTS.md fully. You are the UI Agent.
+
+TASK: Verify the bastion-ui social sign-in components and callback page.
+
+VERIFY:
+1. Read apps/bastion-ui/src/components/forms/social-sign-in-button.tsx:
+   - Google SVG icon, loading state, calls socialAuthorize, redirects browser
+   - Import ordering: external, type imports, local imports
+
+2. Read apps/bastion-ui/src/pages/auth/social-callback.tsx:
+   - Reads ticket from URL params, exchangedRef prevents double-execution
+   - Calls completeSocialSignIn, navigates to dashboard
+
+3. Read apps/bastion-ui/src/services/auth-api.ts:
+   - 4 social methods: socialAuthorize, exchangeSocialTicket, listSocialAccounts, unlinkSocialAccount
+
+4. Read apps/bastion-ui/src/stores/auth-store.ts:
+   - completeSocialSignIn action
+
+5. Read apps/bastion-ui/src/components/forms/sign-in-form.tsx:
+   - "or continue with" divider + SocialSignInButton
+
+6. Read apps/bastion-ui/src/app.tsx:
+   - /auth/social/complete route
+
+7. Read apps/bastion-ui/src/tests/mocks/handlers.ts:
+   - Social auth mock handlers inside handlers array
+
+FIX: Import ordering, missing error handling, type issues.
+
+8. Verify tests pass:
+   - tests/unit/components/social-sign-in-button.test.tsx
+   - tests/unit/pages/social-callback.test.tsx
+
+VALIDATION:
+pnpm --filter @bastion/bastion-ui test && pnpm --filter @bastion/bastion-ui build && pnpm typecheck && pnpm lint
+Fix any issues until all commands pass.

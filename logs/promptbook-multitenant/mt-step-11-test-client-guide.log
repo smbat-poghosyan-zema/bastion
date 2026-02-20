@@ -1,0 +1,22 @@
+---
+
+## QA Test Results: Create OAuth Client & Getting Started Wizard
+
+**All 4 steps PASSED.**
+
+| Step | Action | Result | Verification |
+|------|--------|--------|-------------|
+| 1 | Navigate to `/admin/clients` | PASS | Client list loaded with table headers (Name, Type, Redirect URIs, Created, Actions). Initially showed "No clients found." |
+| 2 | Create client: "My Test App", type SPA, redirect URI `http://localhost:3001/callback` | PASS | Client created successfully. Client ID `1c5a5cdc-20ea-4006-8dc6-16ed6d086f89` shown. Toast "Client created" displayed. |
+| 3 | Return to clients list | PASS | "My Test App" appears with type `spa`, 1 URI, created Feb 16, 2026 |
+| 4 | Navigate to `/admin/getting-started` | PASS | Wizard loaded with 5 steps. Step 1 showed existing "My Test App" client. Selected it, wizard advanced to Step 2 showing **Tenant ID** (`f1b19cb8-...`) and **Client ID** (`1c5a5cdc-...`) with copy buttons. |
+
+**Screenshots saved:**
+- `logs/qa-step1-clients-list.png` — Empty clients list
+- `logs/qa-step2-create-client-form.png` — Filled create form
+- `logs/qa-step2-client-created.png` — Client creation confirmation
+- `logs/qa-step3-client-in-list.png` — Client visible in list
+- `logs/qa-step4-wizard-step1.png` — Wizard Step 1 with existing client
+- `logs/qa-step4-wizard-step2-credentials.png` — Wizard Step 2 with credentials
+
+**Note:** The precondition required being signed into "Test Organization" tenant, but no users existed in it. Created `admin@test-org.test` (password: `AdminPass123!@`) as the first user, which automatically received admin privileges.

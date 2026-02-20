@@ -1,0 +1,67 @@
+All validation commands pass. Here's the full verification summary:
+
+---
+
+## Verification Results
+
+### `oidc-client.ts` — CORRECT ✓
+
+| Requirement | Status | Notes |
+|---|---|---|
+| `OIDCClientConfig` shape | ✓ | `issuerUrl, clientId, clientSecret, callbackUrl` (task used `redirectUri` as description, impl uses `callbackUrl` — consistent naming) |
+| `OIDCClient` interface | ✓ | `buildAuthorizationUrl(params)` + `exchangeCode(callbackUrl, codeVerifier, state, nonce)` |
+| openid-client v6 APIs | ✓ | `discovery()`, `buildAuthorizationUrl()`, `authorizationCodeGrant()` all used correctly |
+| Lazy discovery | ✓ | `configPromise` cached on first call, never re-fetched |
+| PKCE S256 | ✓ | `calculatePKCECodeChallenge()` + `code_challenge_method: 'S256'` |
+| `direct_sign_in` param | ✓ | Added only when `directSignIn` is defined |
+| Import ordering | ✓ | ESLint passes clean |
+| SAFETY comments on `as` casts | **Fixed** | Added `// SAFETY:` comment on OIDC claims narrowing |
+
+### `state-manager.ts` — CORRECT ✓
+
+| Requirement | Status | Notes |
+|---|---|---|
+| Config shape | ✓ | `StateManagerConfig: { redis, keyPrefix?, ttlSeconds? }` |
+| `OAuthStateData` shape | ✓ | `codeVerifier, nonce, provider, tenantId, redirectUri?` + `ipAddress, userAgent` |
+| `create(data) → stateKey` | ✓ | Uses `randomUUID()`, stores JSON with EX TTL |
+| `consume(stateKey) → data\|null` | ✓ | Returns stored data or `null` if not found |
+| GETDEL atomic consumption | ✓ | `redis.getdel(key)` — single-use enforced atomically |
+| Key format | ✓ | `bastion:oauth-state:{uuid}` (default prefix) |
+| SAFETY comment on `as` cast | **Fixed** | Added `// SAFETY:` on `JSON.parse() as OAuthStateData` |
+
+### Barrel Exports — CORRECT ✓
+
+- `packages/auth-core/src/oauth/index.ts`: exports `createOIDCClient`, helpers, `createOAuthStateManager`, and all types
+- `packages/auth-core/src/index.ts`: re-exports everything from `./oauth/index.js`
+
+### Tests — ALL PASS ✓
+
+- `tests/unit/oauth/oidc-client.test.ts`: **20 tests** — covers `buildAuthorizationUrl` params, PKCE S256, `direct_sign_in`, lazy discovery (called once), discovery failure handling (Error + non-Error), `exchangeCode` happy path, undefined claims, all error branches
+- `tests/unit/oauth/state-manager.test.ts`: **11 tests** — covers store/consume round-trip, null for missing key, single-use atomicity (second consume returns null), Redis failure error branches
+
+### Validation Commands
+
+```
+pnpm --filter @bastion/auth-core test  → 276 passed (22 files)
+pnpm --filter @bastion/auth-core lint  → 0 errors, 0 warnings
+pnpm typecheck                         → 19/19 tasks successful
+```
+
+---
+
+## Handoff Note
+
+**Files modified:**
+- `packages/auth-core/src/oauth/oidc-client.ts` — added `// SAFETY:` comment on OIDC claims type assertions (Rule 5 compliance)
+- `packages/auth-core/src/oauth/state-manager.ts` — added `// SAFETY:` comment on `JSON.parse() as OAuthStateData` (Rule 5 compliance)
+
+**No new environment variables introduced.**
+
+**Assumptions/decisions:**
+- The config field `callbackUrl` (impl) vs `redirectUri` (task description) is intentional — `callbackUrl` is clearer about its purpose in the OAuth flow
+- `StateManagerConfig.redis` field name vs task spec's `valkey` — the ioredis `Redis` type is used for Valkey compatibility (per approved dependencies); field name `redis` is idiomatic for ioredis
+- No functional bugs were found; only AGENTS.md Rule 5 compliance gaps (missing SAFETY comments) were addressed
+
+**Known gaps for next agent:**
+- `OAuthStateData` stores `ipAddress` and `userAgent` for session tracking but there's no validation (Zod) on these fields at the state manager level — validation is expected at the API layer per Rule 7.2
+- The OIDC claims narrowing in `exchangeCode` could be strengthened with Zod runtime validation of the provider response — currently relies on trusting the OIDC provider's claim format

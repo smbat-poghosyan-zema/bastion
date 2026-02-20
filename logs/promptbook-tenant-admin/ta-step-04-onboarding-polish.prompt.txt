@@ -1,0 +1,83 @@
+Read AGENTS.md fully. You are the UI Agent polishing the onboarding experience for @bastion/bastion-ui.
+
+CONTEXT:
+New tenant admins register via "Create Your Organization" (Step 2), get redirected to
+/admin/getting-started, and need to create their first client and get integration credentials.
+The Getting Started wizard was built in PromptBook-MultiTenant Step 6, but needs polish for
+the self-service tenant admin use case.
+
+REFERENCE FILES (read ALL of these first):
+- apps/bastion-ui/src/pages/admin/getting-started.tsx — existing wizard
+- apps/bastion-ui/src/pages/admin/dashboard.tsx — existing dashboard
+- apps/bastion-ui/src/stores/tenant-store.ts — currentTenantId, currentTenant
+- apps/bastion-ui/src/services/clients-api.ts — client API service
+- apps/bastion-ui/src/hooks/use-tenant.ts — tenant hook
+
+BUILD:
+
+1. MODIFY apps/bastion-ui/src/pages/admin/getting-started.tsx:
+   - Verify Step 1 (Create/Select Client) works when no clients exist:
+     a. The "no clients" state should show a simplified creation form
+     b. After creating a client, the wizard should advance to Step 2 automatically
+     c. If clients already exist, show a selectable list with radio buttons
+   - Verify Step 2 (Your Credentials) uses REAL values:
+     a. Tenant ID from useTenant().currentTenantId (not a placeholder)
+     b. Client ID from the client created/selected in Step 1
+     c. Both values in monospace bordered boxes with functional Copy buttons
+     d. If either value is missing, show a warning: "Value not available — go back to Step 1"
+   - Verify Step 3 (Install the SDK) code blocks:
+     a. npm install @bastion/auth-sdk
+     b. pnpm add @bastion/auth-sdk
+     c. yarn add @bastion/auth-sdk
+     d. All with Copy buttons that work
+   - Verify Step 4 (Add Authentication) code snippets:
+     a. React example uses actual tenantId and clientId from Steps 1-2
+     b. Code must be syntactically valid TypeScript
+     c. Replace any hardcoded placeholder UUIDs with real values
+   - Verify Step 5 (Test It Out):
+     a. Links to "View your users" → /admin/users
+     b. Links to "View sessions" → /admin/sessions
+     c. "Go to Dashboard" button → /admin/dashboard
+   - Fix any issues found during verification
+
+2. MODIFY apps/bastion-ui/src/pages/admin/dashboard.tsx:
+   - For new tenants with zero clients, show a full-width welcome banner:
+     a. Card with gradient background or subtle border highlight
+     b. Title: "Welcome to Bastion!"
+     c. Description: "Get started by setting up your first client application."
+     d. Primary CTA button: "Start Setup" → /admin/getting-started
+     e. Secondary link: "Or explore the dashboard"
+   - This banner replaces the small "Getting Started" card for empty tenants
+   - If the tenant has at least one client, show the normal dashboard with stats
+   - Keep the existing "Getting Started" sidebar link for returning to the wizard later
+
+3. ADD or UPDATE tests:
+   File: apps/bastion-ui/src/tests/unit/pages/getting-started-polish.test.tsx:
+   - Test Step 1 renders creation form when no clients exist
+   - Test Step 1 renders client list when clients exist
+   - Test Step 2 displays real tenant ID from tenant store
+   - Test Step 2 displays real client ID from selected client
+   - Test Copy button calls navigator.clipboard.writeText with correct value
+   - Test Step 4 code snippets contain interpolated tenant and client IDs
+   - Test Back/Next navigation between all 5 steps
+
+   File: apps/bastion-ui/src/tests/unit/pages/dashboard-welcome.test.tsx:
+   - Test welcome banner renders when tenant has zero clients
+   - Test welcome banner has "Start Setup" link to /admin/getting-started
+   - Test normal dashboard renders when tenant has clients
+
+CONSTRAINTS:
+- Code snippets must use string interpolation (template literals), not dangerouslySetInnerHTML
+- Copy-to-clipboard uses navigator.clipboard.writeText with try/catch fallback
+- Keep each page file under 300 lines — extract step sub-components if needed
+- Wizard state is local (useState), not persisted — resets on navigate away
+- All framework code examples must be syntactically valid TypeScript
+- Follow existing shadcn/ui component patterns
+
+VALIDATION:
+pnpm --filter @bastion/bastion-ui typecheck
+pnpm --filter @bastion/bastion-ui lint
+pnpm --filter @bastion/bastion-ui build
+pnpm --filter @bastion/bastion-ui test
+
+Fix ALL issues until every command passes.

@@ -1,0 +1,22 @@
+All done. Here's a summary of the changes:
+
+## Changes Made
+
+### 1. `apps/auth-server/src/server.ts`
+- **Added imports**: `createRequire` from `node:module` and `loadAuthorizationModel` from `@bastion/auth-authz`
+- **Added `bootstrapAuthorizationModel()`** (exported function): Loads the authorization model JSON via `createRequire`, validates it with `loadAuthorizationModel()`, then writes it to OpenFGA via `authzClient.writeModel()`. Wrapped in try/catch — failure is non-fatal.
+- **Called bootstrap in `resolveServices()`**: After `authzClient` and `adminService` are created, calls `await bootstrapAuthorizationModel(authzClient)` inside the existing try/catch block, so if OpenFGA client creation itself fails, bootstrap is skipped gracefully.
+
+### 2. `packages/auth-authz/package.json`
+- Added `"./models/authorization-model.json"` export so the JSON file is accessible from `auth-server` via `createRequire`.
+
+### 3. `apps/auth-server/tests/unit/server.test.ts`
+- Added `bootstrapAuthorizationModel` describe block with two tests:
+  - **should call writeModel with the parsed authorization model** — verifies `writeModel` is called once with `schema_version: "1.1"` and a `type_definitions` array
+  - **should not throw when writeModel rejects** — verifies graceful failure handling
+
+### Validation
+- `pnpm --filter @bastion/auth-server test` — 446 tests passed
+- `pnpm --filter @bastion/auth-authz test` — 101 tests passed
+- `pnpm typecheck` — 16/16 tasks successful
+- `pnpm lint` — 2 pre-existing errors (not introduced by this change)

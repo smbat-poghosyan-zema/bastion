@@ -1,0 +1,22 @@
+Read AGENTS.md fully. You are the Ops Agent.
+
+TASK: Verify documentation and run full monorepo validation.
+
+VERIFY:
+1. Read docs/adr/0007-social-sign-in-via-logto.md:
+   - Status: Accepted. Context, Decision (Logto broker), Consequences.
+
+2. Read packages/openapi-spec/spec.yaml:
+   - "Social Auth" tag, 5 paths, 6 schemas matching auth-types Zod schemas.
+
+FIX: Missing endpoints, wrong response codes, mismatched schemas.
+
+3. Full validation:
+pnpm test
+pnpm typecheck
+pnpm lint
+pnpm build
+
+All must pass. Report total test count.
+
+DONE WHEN: All tests pass, zero type errors, zero lint errors.

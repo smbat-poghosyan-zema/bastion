@@ -1,0 +1,60 @@
+services:
+  postgres:
+    image: postgres:17-alpine
+    container_name: bastion-postgres
+    ports:
+      - '5437:5432'
+    environment:
+      POSTGRES_USER: bastion
+      POSTGRES_PASSWORD: bastion
+      POSTGRES_DB: bastion
+    volumes:
+      - bastion-pg-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U bastion']
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  valkey:
+    image: valkey/valkey:8-alpine
+    container_name: bastion-valkey
+    ports:
+      - '6383:6379'
+    volumes:
+      - bastion-valkey-data:/data
+    healthcheck:
+      test: ['CMD', 'valkey-cli', 'ping']
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  openfga-migrate:
+    image: openfga/openfga:latest
+    container_name: bastion-openfga-migrate
+    command: migrate
+    environment:
+      OPENFGA_DATASTORE_ENGINE: postgres
+      OPENFGA_DATASTORE_URI: postgresql://bastion:bastion@postgres:5432/bastion?sslmode=disable
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  openfga:
+    image: openfga/openfga:latest
+    container_name: bastion-openfga
+    ports:
+      - '8080:8080'
+      - '8081:8081'
+    environment:
+      OPENFGA_DATASTORE_ENGINE: postgres
+      OPENFGA_DATASTORE_URI: postgresql://bastion:bastion@postgres:5432/bastion?sslmode=disable
+    command: run
+    depends_on:
+      openfga-migrate:
+        condition: service_completed_successfully
+
+
+volumes:
+  bastion-pg-data:
+  bastion-valkey-data:

@@ -1,0 +1,27 @@
+You are the QA Agent. Use your browser tool AND command-line curl to test API endpoints.
+Base URL: http://localhost:3000
+
+Read AGENTS.md before starting.
+
+TEST CASE: All 5 social auth API endpoints respond correctly.
+
+STEPS:
+1. POST /api/v1/auth/social/authorize with {"provider":"google"} + x-tenant-id header
+   → VERIFY: 200 with { "redirectUrl": "https://..." }
+
+2. POST /api/v1/auth/social/authorize with {"provider":"facebook"}
+   → VERIFY: 400 (invalid provider)
+
+3. POST /api/v1/auth/social/exchange-ticket with {"ticket":"nonexistent"}
+   → VERIFY: 401
+
+4. GET /api/v1/auth/social/accounts with Bearer token
+   → VERIFY: 200 with { "accounts": [...] }
+
+5. GET /api/v1/auth/social/accounts without auth
+   → VERIFY: 401
+
+NOTE: Step 1 needs Logto running. If not, route should still exist (not 404).
+
+IF ANY STEP FAILS: check route registration, service config, fix, restart, re-test.
+DONE WHEN: All endpoints respond with correct status codes.

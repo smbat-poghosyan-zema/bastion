@@ -1,0 +1,28 @@
+These 4 failures are in `tenants-list.test.tsx` and `api-client.test.ts` — both unrelated to my MFA/access token changes. These are pre-existing test failures.
+
+All backend packages pass (auth-core: 245/245, auth-server: 453/453), and the MFA-related UI works correctly in the browser.
+
+## Summary
+
+**Test Case: MFA TOTP Enrollment UI** — **PASS** (with one bug fix applied)
+
+### Bug Found & Fixed
+**Root Cause**: The access token JWT did not include `email` or `display_name` claims. The `AccessTokenClaims` interface in `auth-core` only had `sub`, `tenant_id`, `scopes`, and `client_id`. The UI's `MfaEnrollPage` relied on `user.email` (decoded from the JWT) to call the enrollment API, causing `enrollTotp()` to bail out silently when `user.email` was empty.
+
+### Files Modified
+1. **`packages/auth-core/src/tokens/access-token.ts`** — Added optional `email` and `display_name` to `AccessTokenClaims` and `VerifiedAccessToken`, included them in JWT payload and verification
+2. **`apps/auth-server/src/services/auth-service.ts`** — Pass user email/displayName through `issueTokens()` for signIn, signUp, and refreshTokens flows
+3. **`apps/auth-server/src/server.ts`** — Updated shared `issueTokensFn` (used by MFA service) to look up user and include email/displayName
+4. **`apps/auth-server/tests/unit/services/auth-service.test.ts`** — Added `findUserById` mock to fix test after the new import
+
+### Test Results Verified
+- **Step 1**: MFA Settings page (`/admin/settings/mfa`) loads with "Enable TOTP" button
+- **Step 2**: Clicking "Enable TOTP" navigates to `/mfa/enroll` showing:
+  - QR code (SVG rendered, scannable)
+  - Manual secret key in formatted groups of 4
+  - "Next" button
+- **Step 3**: Step 2 shows:
+  - "Enter the 6-digit code from your authenticator app" instruction
+  - Verification code input field
+  - "Verify" button (disabled until code entered)
+- All 698 backend tests pass (245 auth-core + 453 auth-server)

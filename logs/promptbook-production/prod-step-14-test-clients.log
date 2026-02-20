@@ -1,0 +1,11 @@
+## Test Case Result: PASS
+
+All 3 steps completed successfully:
+
+| Step | Action | Result |
+|------|--------|--------|
+| 1 | Navigate to `/admin/clients` | Clients list loads with "Bastion UI" client visible |
+| 2 | Create client "Test App" (type: web, redirect URI: `http://localhost:3000/callback`, scopes: openid + profile) | Client created successfully, confirmation page shown with Client ID |
+| 3 | Click "Go to Client Details" | Full configuration displayed: Client ID, name, type, redirect URIs, scopes, token TTLs, security settings |
+
+**Note**: Sign-in required `test@example.com` / `AdminPass123!` (the seeded admin user in the Default tenant), not `admin@acme.test` which exists only in the dev seed's hardcoded tenant.

@@ -1,0 +1,38 @@
+Read AGENTS.md fully. You are the UI Agent upgrading the sample-app for dynamic tenant configuration.
+
+REFERENCE FILES (read ALL of these first):
+- apps/sample-app/src/config/env.ts — current VITE_TENANT_ID
+- apps/sample-app/src/lib/auth-client.ts — bastionClient creation
+- apps/sample-app/src/stores/auth-store.ts — Zustand auth store
+- apps/sample-app/src/app.tsx — routes
+- apps/sample-app/src/components/layout.tsx — layout
+- apps/sample-app/src/components/protected-route.tsx — route guard
+
+BUILD:
+
+1. CREATE stores/config-store.ts: Zustand with persist. tenantId, clientId, apiBaseUrl, isConfigured.
+   Default tenantId from VITE_TENANT_ID env fallback.
+
+2. MODIFY lib/auth-client.ts: getAuthClient() reads from config store, lazy create + cache.
+
+3. CREATE pages/setup.tsx: "Connect to Bastion" — Tenant ID, Client ID, API URL fields.
+   Save & Connect, Reset Configuration buttons.
+
+4. MODIFY app.tsx: Add /setup route. Root redirect based on config state.
+
+5. MODIFY layout.tsx: Tenant chip in nav, Reconfigure link.
+
+6. MODIFY dashboard.tsx: Connection Info section.
+
+7. ADD tests for config-store and setup page.
+
+CONSTRAINTS:
+- VITE_TENANT_ID as fallback
+- Config persists to localStorage
+- Clearing config clears auth state
+
+VALIDATION:
+pnpm --filter @bastion/sample-app typecheck && pnpm --filter @bastion/sample-app lint
+pnpm --filter @bastion/sample-app build && pnpm --filter @bastion/sample-app test
+
+Fix ALL issues until every command passes.

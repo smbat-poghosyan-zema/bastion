@@ -1,0 +1,37 @@
+## Summary
+
+All changes implemented and validated. Here's what was done:
+
+### Files modified
+
+1. **`packages/auth-db/src/queries/user-queries.ts`** — Added `countUsersByTenant()` function using Drizzle's `count()` aggregate.
+
+2. **`packages/auth-db/src/queries/index.ts`** — Exported `countUsersByTenant`.
+
+3. **`packages/auth-db/src/index.ts`** — Re-exported `countUsersByTenant` from package root.
+
+4. **`apps/auth-server/src/services/auth-service.ts`** — Updated `signUp()`:
+   - Counts users in tenant **before** insert
+   - If first user (count was 0): writes 3 FGA tuples (admin+member on tenant, admin on system:platform)
+   - If not first user: writes 1 FGA tuple (member on tenant)
+   - All tuple writes wrapped in try/catch — sign-up never fails due to OpenFGA errors
+   - Works when `authzClient` is undefined (no-op)
+
+5. **`apps/auth-server/tests/unit/services/auth-service.test.ts`** — Added 4 new tests:
+   - `should grant admin and member tuples when first user in tenant` — verifies 3 writeTuple calls
+   - `should grant only member tuple when tenant already has users` — verifies 1 writeTuple call
+   - `should succeed even when writeTuple throws` — verifies non-fatal behavior
+   - `should succeed when authzClient is undefined` — verifies graceful no-op
+
+### Validation
+
+- **Tests**: 450/450 passing
+- **Typecheck**: zero errors
+- **Lint**: only pre-existing `no-console` error in `server.ts:147` (startup fallback)
+
+## Handoff Note
+
+- **New DB query**: `countUsersByTenant` added to `@bastion/auth-db`
+- **No new env vars**
+- **Assumption**: The OpenFGA model already defines `admin` and `member` relations on `tenant` type, and `admin` relation on `system` type. If these don't exist in the FGA model, the tuple writes will fail silently (non-fatal).
+- **Known gap**: No audit log entry for the "first user granted admin" event — consider adding structured logging via Pino for observability.

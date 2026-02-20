@@ -1,0 +1,82 @@
+Read AGENTS.md fully. You are the Security Agent adding session revocation on platform admin demotion.
+
+CONTEXT:
+When a platform admin is demoted (Step 1: demotePlatformAdmin in admin-service.ts), their
+existing sessions and refresh tokens remain valid. A user with a valid access token could
+continue performing platform admin actions until the token expires (up to 15 minutes).
+Revoking all sessions and refresh tokens forces immediate re-authentication.
+
+REFERENCE FILES (read these first):
+- apps/auth-server/src/services/admin-service.ts — demotePlatformAdmin implementation (from Step 1)
+- packages/auth-db/src/queries/session-queries.ts — deleteAllSessionsByUser(db, userId)
+- packages/auth-db/src/queries/refresh-token-queries.ts — revokeAllTokensByUser(db, userId, reason)
+- packages/auth-db/src/queries/index.ts — all exported query functions
+
+BUILD:
+
+1. MODIFY demotePlatformAdminOp in apps/auth-server/src/services/admin-service.ts:
+   After successfully deleting the OpenFGA tuple (Step 1's step d), add:
+
+   a. Call deleteAllSessionsByUser(db, targetUserId) to revoke all active sessions
+      - Import from @bastion/auth-db
+      - Log: logger.info({ targetUserId, actorId }, 'Revoked all sessions after platform admin demotion')
+
+   b. Call revokeAllTokensByUser(db, targetUserId, 'admin') to revoke all refresh tokens
+      - The 'admin' reason is already a valid enum value in the revokeAllTokensByUser function
+      - Log: logger.info({ targetUserId, actorId, revokedCount }, 'Revoked all refresh tokens after platform admin demotion')
+
+   c. Update the audit log entry to include session/token revocation info:
+      insertAuditLog with action 'admin.user.demoted_platform_admin',
+      context: { targetUserId, actorId, sessionsRevoked: deletedSessions, tokensRevoked: revokedTokens }
+
+   d. The full demotePlatformAdminOp flow should be:
+      1. Verify user exists
+      2. Verify user is platform admin
+      3. Prevent self-demotion
+      4. Delete OpenFGA tuple
+      5. Revoke all sessions
+      6. Revoke all refresh tokens
+      7. Write audit log
+      8. Return sanitized user
+
+   e. If session/token revocation fails, log a warning but do NOT roll back the demotion.
+      The FGA tuple deletion is the critical operation. Wrap revocation in try/catch:
+      try {
+        const sessionsRevoked = await deleteAllSessionsByUser(db, targetUserId);
+        const tokensRevoked = await revokeAllTokensByUser(db, targetUserId, 'admin');
+        logger.info({ targetUserId, sessionsRevoked, tokensRevoked }, 'Sessions and tokens revoked');
+      } catch (err) {
+        logger.warn({ targetUserId, err }, 'Failed to revoke sessions/tokens after demotion');
+      }
+
+2. ADD/UPDATE tests:
+   File: apps/auth-server/tests/unit/services/admin-service-demote-sessions.test.ts
+   - Test demotePlatformAdmin calls deleteAllSessionsByUser with correct userId
+   - Test demotePlatformAdmin calls revokeAllTokensByUser with correct userId and 'admin' reason
+   - Test demotePlatformAdmin continues even if session revocation fails
+   - Test demotePlatformAdmin audit log includes sessionsRevoked and tokensRevoked counts
+   - Test session/token revocation happens AFTER FGA tuple deletion
+   - Test session/token revocation failure does not prevent demotion from succeeding
+
+   Update existing demote tests (from Step 1) if they mock the db:
+   - Ensure deleteAllSessionsByUser and revokeAllTokensByUser are mocked
+   - Verify they are called as part of the demote flow
+
+CONSTRAINTS:
+- Session revocation is best-effort: demotion succeeds even if revocation fails
+- The FGA tuple deletion MUST happen before session revocation (correct order matters)
+- Use 'admin' as the revoke reason (matches existing enum in revokeAllTokensByUser)
+- Do NOT revoke sessions on promote — only on demote
+- Log the number of revoked sessions and tokens (security-relevant event)
+- Never log actual token values or session contents
+- Follow existing error handling patterns in admin-service.ts
+
+VALIDATION:
+pnpm --filter @bastion/auth-server test && pnpm typecheck
+
+DONE WHEN:
+- Demoting a platform admin also revokes all their sessions and refresh tokens
+- Revocation failure does not prevent demotion
+- Audit log includes revocation counts
+- All existing tests still pass
+- New tests cover the session revocation flow

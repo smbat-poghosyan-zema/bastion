@@ -1,0 +1,27 @@
+Read AGENTS.md fully. You are the UI Agent.
+
+TASK: Verify the account linking settings page and settings navigation.
+
+VERIFY:
+1. Read apps/bastion-ui/src/pages/admin/settings/social-accounts.tsx:
+   - useQuery fetches listSocialAccounts, displays linked/available providers
+   - ConfirmDialog for disconnect, handleConnect for new link
+
+2. Read apps/bastion-ui/src/components/layout/settings-layout.tsx:
+   - Tab navigation: MFA + Connected Accounts, NavLink with active styling
+
+3. Read apps/bastion-ui/src/app.tsx:
+   - Settings routes nested under SettingsLayout
+   - /admin/settings redirects to /admin/settings/mfa
+
+4. Read apps/bastion-ui/src/components/layout/sidebar.tsx:
+   - Settings nav item points to /admin/settings
+
+FIX: Styling, routing, missing error handling.
+
+5. Verify tests pass:
+   - tests/unit/pages/social-accounts.test.tsx
+
+VALIDATION:
+pnpm --filter @bastion/bastion-ui test && pnpm --filter @bastion/bastion-ui build && pnpm typecheck && pnpm lint
+Fix any issues until all commands pass.

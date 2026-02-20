@@ -1,0 +1,80 @@
+Read AGENTS.md fully. You are the Core Agent.
+
+TASK: Replace the Logto OIDC client implementation with an Arctic-based social provider adapter.
+
+IMPORTANT: The OIDCClient interface is used by social-auth-service.ts. Keep the same interface
+shape so downstream code compiles without changes in this step.
+
+1. DELETE packages/auth-core/src/oauth/oidc-client.ts
+
+2. CREATE packages/auth-core/src/oauth/social-provider.ts with:
+
+   a. Keep these EXACT interfaces (same names, same shapes — downstream depends on them):
+      - OIDCClientConfig → rename to SocialProviderConfig:
+        { clientId: string, clientSecret: string, callbackUrl: string }
+        (Remove issuerUrl — no longer needed)
+      - OIDCUserInfo (keep as-is: sub, email, emailVerified, name, picture, rawProfile)
+      - AuthorizationUrlParams: REMOVE the `directSignIn` field (Logto-specific).
+        Keep: codeVerifier, state, nonce, scopes
+      - CodeExchangeResult (keep as-is: userInfo, providerAccessToken)
+      - OIDCClient → rename to SocialProviderClient, but ALSO export a type alias:
+        `export type OIDCClient = SocialProviderClient;` (for backward compat)
+        Methods: buildAuthorizationUrl(params) → Result<string, InternalError>
+                 exchangeCode(callbackUrl, codeVerifier, state, nonce) → Result<CodeExchangeResult, InternalError>
+
+   b. Factory function: createSocialProvider(config: SocialProviderConfig): SocialProviderClient
+      - Internally create: const google = new Google(config.clientId, config.clientSecret, config.callbackUrl)
+      - buildAuthorizationUrl:
+        * Use google.createAuthorizationURL(state, codeVerifier, scopes)
+          where scopes = ["openid", "profile", "email", ...(params.scopes ?? [])]
+        * Return the URL string wrapped in ok()
+        * Catch errors → err(new InternalError(..., 'SOCIAL_AUTH_URL_FAILED'))
+      - exchangeCode:
+        * Parse the callbackUrl to extract the `code` query parameter
+        * Use arctic's validateAuthorizationCode: google.validateAuthorizationCode(code, codeVerifier)
+        * This returns tokens including an idToken
+        * Decode the ID token (use jose decodeJwt — NOT verify, Google's certs are not needed
+          since we just received it directly over HTTPS from Google's token endpoint)
+        * Extract claims: sub, email, email_verified, name, picture
+        * Also fetch Google userinfo endpoint if needed:
+          GET https://openidconnect.googleapis.com/v1/userinfo with Authorization: Bearer <accessToken>
+        * Build OIDCUserInfo from the combined claims
+        * Return ok({ userInfo, providerAccessToken: tokens.accessToken() })
+        * Catch errors → err(new InternalError(..., 'SOCIAL_CODE_EXCHANGE_FAILED'))
+
+   c. Also export a type alias for backward compatibility:
+      export type OIDCClientConfig = SocialProviderConfig;
+      export { createSocialProvider as createOIDCClient };
+
+   d. PKCE + state helper functions — rewrite WITHOUT openid-client:
+      - generatePKCECodeVerifier(): use arctic's generateCodeVerifier() function
+      - generateOAuthState(): use arctic's generateState() function
+      - generateOAuthNonce(): use node:crypto randomBytes(32).toString('base64url')
+      Export all three.
+
+3. UPDATE packages/auth-core/src/oauth/index.ts:
+   - Change imports from './oidc-client.js' to './social-provider.js'
+   - Export all the same names plus the new ones (SocialProviderConfig, SocialProviderClient)
+   - Keep backward-compat aliases (OIDCClient, OIDCClientConfig, createOIDCClient)
+
+4. UPDATE packages/auth-core/src/index.ts if needed to re-export from oauth/index.
+
+5. Verify the arctic API by reading node_modules/arctic or its types:
+   - import { Google, generateCodeVerifier, generateState } from "arctic";
+   - Google constructor: new Google(clientId, clientSecret, redirectURI)
+   - google.createAuthorizationURL(state, codeVerifier, scopes): URL
+   - google.validateAuthorizationCode(code, codeVerifier): Promise<OAuth2Tokens>
+   - OAuth2Tokens has: accessToken(), idToken(), refreshToken() etc.
+
+CONSTRAINTS:
+- Use jose's decodeJwt (NOT jose's jwtVerify) for the Google ID token. We trust the
+  token because it came directly from Google's token endpoint over TLS.
+  Import: import { decodeJwt } from 'jose';
+- Do NOT use any openid-client imports anywhere
+- All functions must have JSDoc comments with @param, @returns, @throws
+- Use Result<T, E> pattern (ok/err from @bastion/auth-types)
+- Handle errors gracefully: wrap all Arctic calls in try/catch
+
+VALIDATION:
+pnpm --filter @bastion/auth-core typecheck && pnpm --filter @bastion/auth-core lint
+Fix any type errors. Tests will be updated in Step 4.

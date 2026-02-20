@@ -1,0 +1,31 @@
+Read AGENTS.md fully. You are the UI Agent.
+
+TASK: Clean up any Logto references in the bastion-ui codebase.
+
+1. Search for Logto references in the UI:
+   grep -ri "logto" apps/bastion-ui/ --include="*.ts" --include="*.tsx"
+
+2. UPDATE apps/bastion-ui/src/tests/mocks/handlers.ts:
+   - If any mock redirectUrl contains 'logto' (e.g., 'https://logto.test/oidc/auth?state=mock-state'),
+     replace with 'https://accounts.google.com/o/oauth2/v2/auth?state=mock-state'
+
+3. UPDATE any UI component comments that mention Logto:
+   - apps/bastion-ui/src/pages/auth/social-callback.tsx: if comments say "redirect from Logto",
+     change to "redirect from OAuth provider"
+   - apps/bastion-ui/src/components/forms/social-sign-in-button.tsx: similar comment cleanup
+
+4. CHECK UI tests for Logto references:
+   grep -ri "logto" apps/bastion-ui/ --include="*.test.ts" --include="*.test.tsx"
+   Update any found references.
+
+5. DO NOT change any functional code — the UI is already provider-agnostic.
+   Only comments, mock URLs, and test fixtures need updating.
+
+VALIDATION:
+pnpm --filter @bastion/bastion-ui test && pnpm --filter @bastion/bastion-ui build
+pnpm --filter @bastion/bastion-ui typecheck && pnpm --filter @bastion/bastion-ui lint
+Fix any issues until all commands pass.
+
+Then verify no Logto references remain:
+grep -ri "logto" apps/bastion-ui/ --include="*.ts" --include="*.tsx"
+Should return zero results.

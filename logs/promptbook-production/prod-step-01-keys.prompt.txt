@@ -1,0 +1,27 @@
+Read AGENTS.md fully. You are the Core Agent.
+
+PROBLEM: The auth-server generates a fresh ES256 key pair on every restart (inside resolveServices() in apps/auth-server/src/server.ts). This means every server restart invalidates all previously issued access tokens.
+
+FIX:
+1. Read packages/auth-core/src/tokens/signing-keys.ts. Check if serializeKeyPair() and deserializeKeyPair() already exist. If not, implement them:
+   - serializeKeyPair(keyPair) → JSON string with JWK-exported private + public key
+   - deserializeKeyPair(json) → reconstructed CryptoKeyPair using jose importJWK
+
+2. Modify apps/auth-server/src/server.ts resolveServices():
+   - After confirming fastify.valkey exists, attempt to GET a stored key pair from Valkey using key "bastion:signing-keys:es256"
+   - If found, deserialize and use it
+   - If not found, generate a new key pair, serialize it, and SET in Valkey (no expiration)
+   - The key ID should be read from config or default to "bastion-key-1"
+
+3. Add tests:
+   - Unit test for serializeKeyPair/deserializeKeyPair round-trip
+   - Unit test in auth-server that verifies resolveServices reads from Valkey cache when key exists
+
+CONSTRAINTS:
+- Use jose library for JWK export/import
+- Do NOT change the key algorithm — must remain ES256
+- Handle errors gracefully: if Valkey read fails, fall back to generating a new key pair
+
+VALIDATION:
+pnpm --filter @bastion/auth-core test && pnpm --filter @bastion/auth-server test && pnpm typecheck && pnpm lint
+Fix any issues until all commands pass.

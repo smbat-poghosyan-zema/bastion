@@ -1,0 +1,31 @@
+Read AGENTS.md fully. You are the API Agent.
+
+PROBLEM: The auth-server does not expose a JWKS endpoint. The tokenService has getJWKS() (packages/auth-core/src/tokens/token-service.ts line 203) but no route serves it. External services using @bastion/auth-sdk's bastionAuthPlugin need GET /.well-known/jwks.json.
+
+FIX:
+1. Read packages/auth-core/src/tokens/token-service.ts — find getJWKS(). It returns Result<JWKS, InternalError>.
+2. Read packages/auth-core/src/tokens/signing-keys.ts — find buildJWKS() and exportPublicJWK().
+3. Read apps/auth-server/src/server.ts — the tokenService is created in resolveServices().
+
+4. Make tokenService available to routes:
+   - Add fastify.decorate('tokenService', tokenService) in resolveServices() after creating it
+   - Declare the type augmentation for FastifyInstance
+
+5. Create apps/auth-server/src/routes/well-known.ts (or add to health.ts):
+   GET /.well-known/jwks.json
+   - No authentication required
+   - Calls fastify.tokenService.getJWKS()
+   - Returns { keys: [...] }
+   - Cache-Control: public, max-age=3600
+   - If tokenService not available, return 503
+
+6. Register the route in apps/auth-server/src/server.ts alongside healthRoutes.
+
+7. Add tests:
+   - Returns 200 with { keys: [...] }
+   - Contains key with kty: "EC", crv: "P-256", alg: "ES256", use: "sig"
+   - Has Cache-Control header
+
+VALIDATION:
+pnpm --filter @bastion/auth-server test && pnpm typecheck && pnpm lint
+Fix any issues until all commands pass.

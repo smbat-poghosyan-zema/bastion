@@ -1,0 +1,15 @@
+All done. Here's a summary of the changes:
+
+### Files modified
+
+**`apps/bastion-ui/src/lib/query-client.ts`** (new) — Extracted the `QueryClient` instance into its own module to avoid circular imports and the `react-refresh/only-export-components` lint warning.
+
+**`apps/bastion-ui/src/app.tsx`** — Imports `queryClient` from the new `@/lib/query-client` module instead of defining it inline.
+
+**`apps/bastion-ui/src/lib/api-client.ts`** — Added `isLoggingOut` flag and `setLoggingOut()` export. The 401 interceptor now skips token refresh when `isLoggingOut` is `true`, preventing the refresh interceptor from firing during logout.
+
+**`apps/bastion-ui/src/stores/auth-store.ts`** — Rewrote `signOut()`:
+- Sets `isLoggingOut` flag before calling the server to suppress refresh attempts
+- Sends the refresh token to the logout endpoint (only if one exists)
+- In the `finally` block (success OR failure): resets the flag, clears all auth state, clears the react-query cache, and redirects to `/sign-in`
+- Never throws — logout always completes locally

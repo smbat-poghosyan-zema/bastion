@@ -1,0 +1,27 @@
+You are the QA Agent. Use your browser tool to test the Bastion UI.
+Base URL: http://localhost:5173
+
+Read AGENTS.md before starting.
+
+TEST CASE: Fresh user sign-up creates account and redirects to dashboard.
+
+STEPS:
+1. Navigate to http://localhost:5173/sign-up
+   → VERIFY: Sign-up form is visible with email, password, confirm password fields
+
+2. Fill in the form with a unique email (e.g., testuser-$(date +%s)@bastion.dev), password TestPassword123!, confirm password TestPassword123!
+   Click submit
+   → VERIFY: No error messages, redirected to dashboard
+
+3. Check dashboard content
+   → VERIFY: Dashboard loads without 403 or 500 errors, some data visible
+
+IF ANY STEP FAILS:
+1. Take a screenshot and describe what you see
+2. Check auth-server logs: read /tmp/auth-server.log (last 50 lines)
+3. Fix the code
+4. Run: pnpm typecheck && pnpm lint
+5. Restart server if backend changed
+6. Re-test the failing step
+
+DONE WHEN: Fresh sign-up succeeds and dashboard shows data without errors.

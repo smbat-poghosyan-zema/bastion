@@ -1,0 +1,10 @@
+Both pass — typecheck has zero errors, and lint has zero errors (only 3 pre-existing warnings from shadcn/ui component files, which are unrelated).
+
+**Summary**: The 401 auto-refresh interceptor is already fully implemented and correct in `apps/bastion-ui/src/lib/api-client.ts`:
+
+- **Lines 63-95**: `attemptRefresh()` with promise-lock deduplication — first 401 triggers refresh, concurrent 401s await the same promise, promise clears in `finally`
+- **Lines 146-157**: 401 interceptor in `request()` — skips when `skipAuth` or `isLoggingOut`, retries original request on success, calls `onAuthFailure()` (redirects to sign-in) on failure
+- **Line 73**: Refresh call uses raw `fetch` directly to the refresh endpoint, avoiding the `request()` wrapper and preventing infinite loops
+- **Auth store** (`auth-store.ts` lines 75-88): Registers callbacks so the API client can get/set tokens and handle auth failure without circular imports
+
+No changes were needed — the implementation is complete and passing all checks.

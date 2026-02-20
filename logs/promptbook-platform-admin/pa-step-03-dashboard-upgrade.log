@@ -1,0 +1,18 @@
+All done. Here's a summary of what was built:
+
+**Files created:**
+- `apps/bastion-ui/src/services/platform-api.ts` — New platform API service with `PlatformStats`, `PlatformUser`, and `PlatformClient` interfaces, plus `getPlatformStats()`, `listPlatformUsers()`, and `listPlatformClients()` methods
+- `apps/bastion-ui/src/tests/unit/pages/dashboard-platform.test.tsx` — 8 tests covering platform overview visibility, stats display, quick action links, and current tenant section
+
+**Files modified:**
+- `apps/bastion-ui/src/pages/admin/dashboard.tsx` — Added `PlatformOverview` sub-component (extracted to keep file under 300 lines) with:
+  - Globe icon + "Platform Overview" heading
+  - 5 StatCards (Total Users, Total Clients, Total Roles, Active Sessions, Total Tenants)
+  - "View all users" and "View all clients" quick action links (`?view=all-tenants`)
+  - Wrapped in `RequirePermission` so only platform admins see it
+  - Separator between platform and tenant sections
+  - "Current Tenant" heading with tenant name subtitle via `useTenant()`
+- `apps/bastion-ui/src/tests/mocks/handlers.ts` — Added MSW handler for `GET /api/v1/admin/platform/stats`
+- `apps/bastion-ui/src/tests/unit/pages/dashboard.test.tsx` — Fixed existing "Total Tenants" test to handle multiple matches with `getAllByText`
+
+**Validation:** typecheck, build, and all 346 tests pass.

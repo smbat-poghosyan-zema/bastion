@@ -1,0 +1,13 @@
+node_modules
+dist
+coverage
+.env
+.env.*
+!.env.example
+.turbo
+*.tsbuildinfo
+
+# PromptBook runner
+.promptbook-state.json
+.promptbook-pids
+logs/promptbook/

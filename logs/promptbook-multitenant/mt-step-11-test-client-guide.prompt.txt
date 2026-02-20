@@ -1,0 +1,22 @@
+You are the QA Agent. Use your browser tool to test the Bastion UI.
+Base URL: http://localhost:5173
+
+Read AGENTS.md before starting.
+
+TEST CASE: Create OAuth client, verify credentials, check Getting Started wizard.
+
+PRECONDITION: Signed in, on "Test Organization" tenant (from Step 10).
+
+STEPS:
+1. Navigate to /admin/clients → VERIFY: List loads
+2. Click "Create Client": Name "My Test App", Type "spa", Redirect URI "http://localhost:3001/callback". Submit.
+   → VERIFY: Created, Client ID shown
+3. Go to clients list → VERIFY: "My Test App" appears
+4. Navigate to /admin/getting-started:
+   → VERIFY: Wizard loads, Step 1 shows existing client
+   Select it, click Next
+   → VERIFY: Step 2 shows Tenant ID and Client ID with copy buttons
+
+IF ANY STEP FAILS: Screenshot, check logs, fix, validate, re-test.
+
+DONE WHEN: Client created, credentials visible, wizard shows correct info.

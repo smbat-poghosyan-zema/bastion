@@ -1,0 +1,27 @@
+All validation passes. Here's a summary of what was done:
+
+## Summary
+
+### Files Created
+- **`apps/bastion-ui/src/pages/admin/users/all-tenants-users-tab.tsx`** — Cross-tenant users table sub-component with tenant badges, tooltip showing tenant slug, tenant filter dropdown, and pagination
+- **`apps/bastion-ui/src/pages/admin/clients/all-tenants-clients-tab.tsx`** — Cross-tenant clients table sub-component with same pattern (type badges, tenant badges, filter, pagination)
+- **`apps/bastion-ui/src/tests/unit/pages/users-list-platform.test.tsx`** — 9 tests covering tabs visibility, default tab, All Tenants tab data, tenant badges, filter presence, URL param auto-select, lazy query fetching, and non-admin unchanged behavior
+- **`apps/bastion-ui/src/tests/unit/pages/clients-list-platform.test.tsx`** — 8 tests with same coverage pattern for clients
+
+### Files Modified
+- **`apps/bastion-ui/src/pages/admin/users/users-list.tsx`** — Added `Tabs` wrapper for platform admins, `usePermissions` check, `useSearchParams` for `?view=all-tenants` deep-linking from dashboard, imports `AllTenantsUsersTab`
+- **`apps/bastion-ui/src/pages/admin/clients/clients-list.tsx`** — Same tab pattern for clients, imports `AllTenantsClientsTab`
+- **`apps/bastion-ui/src/tests/mocks/handlers.ts`** — Added MSW handlers for `GET /api/v1/admin/platform/users` and `GET /api/v1/admin/platform/clients`
+
+### Key Design Decisions
+- Tabs only render for platform admins (`isPlatformAdmin` from `usePermissions`); non-admins see the unchanged page
+- "Current Tenant" is the default tab; "All Tenants" is opt-in
+- Cross-tenant queries use `enabled: isActive` to only fire when the tab is active
+- Tenant filter is client-side filtering of already-fetched data
+- URL param `?view=all-tenants` auto-selects the All Tenants tab (supports dashboard deep links)
+- Tab content extracted into sub-components to keep files under 300 lines
+
+### Validation
+- `pnpm --filter @bastion/bastion-ui typecheck` — passes
+- `pnpm --filter @bastion/bastion-ui build` — passes
+- `pnpm --filter @bastion/bastion-ui test` — **366 tests pass across 44 test files** (all existing tests still pass)

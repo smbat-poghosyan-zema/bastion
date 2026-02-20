@@ -1,0 +1,34 @@
+All tasks complete. Here's a summary of the changes:
+
+## Handoff Note
+
+### Files Created
+- `apps/auth-server/tests/unit/routes/admin-platform-admin.test.ts` — 12 route tests for promote/demote endpoints and isPlatformAdmin enrichment
+- `apps/auth-server/tests/unit/services/admin-service-platform-admin.test.ts` — 14 service tests for checkIsPlatformAdmin, promoteToPlatformAdmin, demotePlatformAdmin, and getUser enrichment
+
+### Files Modified
+- **`apps/auth-server/src/services/admin-service.ts`**:
+  - Added `checkIsPlatformAdmin`, `promoteToPlatformAdmin`, `demotePlatformAdmin` to the `AdminService` interface
+  - Implemented `checkIsPlatformAdminOp` — checks OpenFGA for `user:{id} → admin → system:platform`, fails closed on error
+  - Implemented `promoteToPlatformAdminOp` — validates user exists and isn't already admin, writes FGA tuple, writes audit log
+  - Implemented `demotePlatformAdminOp` — prevents self-demotion, validates user exists and is admin, deletes FGA tuple, writes audit log
+  - Enriched `getUserOp` to include `isPlatformAdmin` boolean derived from OpenFGA check
+  - Added `AuthorizationError` import
+
+- **`apps/auth-server/src/routes/admin.ts`**:
+  - Added `POST /api/v1/admin/users/:id/promote-platform-admin` — requires `can_manage_tenants` on `system:platform`
+  - Added `POST /api/v1/admin/users/:id/demote-platform-admin` — requires `can_manage_tenants` on `system:platform`
+
+- **`apps/auth-server/tests/unit/routes/admin.test.ts`**:
+  - Added `checkIsPlatformAdmin`, `promoteToPlatformAdmin`, `demotePlatformAdmin` to `createMockAdminService()`
+
+### Validation Results
+- **Tests**: 502 passed, 1 pre-existing failure (unrelated `getCurrentUser` mock issue in `admin-service.test.ts`)
+- **Typecheck**: Zero errors
+- **Lint**: Zero errors on auth-server
+
+### Key Design Decisions
+- Used `ConflictError` (409) for "already admin" / "not admin" states since they represent state conflicts
+- Used `AuthorizationError` (403) for self-demotion since it's a permission denial
+- `isPlatformAdmin` is derived exclusively from OpenFGA, not stored in DB
+- `checkIsPlatformAdmin` fails closed (returns `false`) on authzClient errors

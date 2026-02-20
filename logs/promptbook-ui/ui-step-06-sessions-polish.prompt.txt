@@ -1,0 +1,77 @@
+IMPORTANT: This step was previously started but interrupted. Check what files and code already exist in the project. Do NOT recreate or overwrite files that already exist and are correct. Continue from where the previous run left off and complete the remaining work.
+
+Read AGENTS.md. You are the UI Agent completing the final pages and polishing @bastion/bastion-ui.
+
+Session API endpoints:
+  GET    /api/v1/sessions             → { sessions: Session[] }
+  GET    /api/v1/sessions/:sessionId  → { session: Session }
+  DELETE /api/v1/sessions/:sessionId  → { success }
+  DELETE /api/v1/sessions             → { destroyed: number }
+
+Session shape: { id, userId, ipAddress, userAgent, expiresAt, createdAt, lastActiveAt }
+
+BUILD:
+
+1. src/pages/admin/sessions/sessions-list.tsx:
+   - PageHeader: "Sessions" + "Revoke All Sessions" button (destructive, with ConfirmDialog).
+   - DataTable columns:
+     - Session ID (first 8 chars with tooltip showing full ID)
+     - IP Address
+     - User Agent (parse to browser name if possible, or show truncated raw string)
+     - Created (relative time: "2 hours ago")
+     - Last Active (relative time)
+     - Expires (formatted date)
+     - Actions: "Revoke" button with ConfirmDialog
+   - Fetch with useQuery(['sessions'], () => listSessions()).
+   - Revoke: call revokeSession(id), invalidate query, show toast.
+   - Revoke All: call revokeAllSessions(), invalidate query, show toast "Revoked X sessions".
+     NOTE: This will log the user out! Show warning in ConfirmDialog.
+
+2. src/lib/format.ts:
+   - formatDate(date: string | Date): string — "Jan 15, 2025"
+   - formatDateTime(date: string | Date): string — "Jan 15, 2025, 2:30 PM"
+   - formatRelativeTime(date: string | Date): string — "2 hours ago", "3 days ago", etc.
+     Use native Intl.RelativeTimeFormat, no external libraries.
+   - truncate(str: string, maxLength: number): string
+
+3. RESPONSIVE DESIGN PASS:
+   - Ensure all pages work on mobile (min-width 320px).
+   - Sidebar collapses to a Sheet (slide-out) on mobile.
+   - DataTable: on mobile, hide less important columns or use a horizontal scroll.
+   - Forms: full-width on mobile, max-width on desktop.
+   - Cards: stack vertically on mobile, grid on desktop.
+
+4. LOADING & ERROR STATES:
+   - All pages using TanStack Query should show:
+     - Skeleton/spinner while loading (isLoading).
+     - Error message with retry button on error (isError).
+   - ErrorBoundary at the router level to catch unexpected errors.
+
+5. src/pages/not-found.tsx:
+   - Verify 404 page exists and is properly routed for unknown paths.
+   - Show a friendly message with link to /admin/dashboard.
+
+6. FINAL VERIFICATION:
+   - Navigate every route and ensure no TypeScript errors, no runtime crashes.
+   - Verify dark mode works on all pages.
+   - Verify theme preference persists in localStorage.
+   - Verify toast notifications appear on success/error actions.
+
+7. Update README.md with:
+   - Available pages and routes.
+   - How to configure environment variables.
+   - How to connect to auth-server in development.
+
+8. TESTS:
+   - src/tests/unit/pages/sessions-list.test.tsx: render with MSW mock, test revoke action.
+   - src/tests/unit/lib/format.test.ts: test all format functions.
+   - Run full test suite.
+
+After creating everything:
+  pnpm --filter @bastion/bastion-ui typecheck
+  pnpm --filter @bastion/bastion-ui lint
+  pnpm --filter @bastion/bastion-ui build
+  pnpm --filter @bastion/bastion-ui test
+  pnpm --filter @bastion/bastion-ui test:coverage
+
+Fix ALL issues until every command passes. Coverage must be >= 90% statements.

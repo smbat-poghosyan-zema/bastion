@@ -1,0 +1,86 @@
+{
+  "social-step-01-auth-types": {
+    "status": "done",
+    "updated_at": "2026-02-18T13:25:32.648175",
+    "started_at": "2026-02-18T13:23:27.689750",
+    "pid": "305426",
+    "finished_at": "2026-02-18T13:25:32.648182"
+  },
+  "social-step-02-auth-db": {
+    "status": "done",
+    "updated_at": "2026-02-18T13:26:54.351888",
+    "started_at": "2026-02-18T13:25:32.713308",
+    "pid": "314388",
+    "finished_at": "2026-02-18T13:26:54.351893"
+  },
+  "social-step-03-auth-core": {
+    "status": "done",
+    "updated_at": "2026-02-18T13:29:38.459706",
+    "started_at": "2026-02-18T13:26:54.415991",
+    "pid": "318919",
+    "finished_at": "2026-02-18T13:29:38.459712"
+  },
+  "social-step-04-auth-server": {
+    "status": "done",
+    "updated_at": "2026-02-18T13:30:33.894799",
+    "started_at": "2026-02-18T13:29:38.521973",
+    "pid": "329074",
+    "finished_at": "2026-02-18T13:30:33.894803"
+  },
+  "social-step-05-ui-button": {
+    "status": "done",
+    "updated_at": "2026-02-18T13:31:54.065590",
+    "started_at": "2026-02-18T13:30:33.956323",
+    "pid": "333433",
+    "finished_at": "2026-02-18T13:31:54.065595"
+  },
+  "social-step-06-ui-settings": {
+    "status": "done",
+    "updated_at": "2026-02-18T13:33:44.463301",
+    "started_at": "2026-02-18T13:31:54.126915",
+    "pid": "338163",
+    "finished_at": "2026-02-18T13:33:44.463305"
+  },
+  "social-step-07-adr-openapi": {
+    "status": "done",
+    "updated_at": "2026-02-18T13:35:55.467752",
+    "started_at": "2026-02-18T13:33:44.524149",
+    "pid": "344036",
+    "finished_at": "2026-02-18T13:35:55.467758"
+  },
+  "social-step-08-test-button": {
+    "status": "done",
+    "updated_at": "2026-02-18T13:36:32.296362",
+    "started_at": "2026-02-18T13:35:55.546083",
+    "pid": "356038",
+    "finished_at": "2026-02-18T13:36:32.296367"
+  },
+  "social-step-09-test-tabs": {
+    "status": "done",
+    "updated_at": "2026-02-18T13:40:29.039223",
+    "started_at": "2026-02-18T13:36:32.357519",
+    "pid": "357505",
+    "finished_at": "2026-02-18T13:40:29.039229"
+  },
+  "social-step-10-test-accounts": {
+    "status": "done",
+    "updated_at": "2026-02-18T13:46:08.919608",
+    "started_at": "2026-02-18T13:40:29.101355",
+    "pid": "366834",
+    "finished_at": "2026-02-18T13:46:08.919613"
+  },
+  "social-step-11-test-api": {
+    "status": "done",
+    "updated_at": "2026-02-18T13:49:31.758893",
+    "started_at": "2026-02-18T13:46:08.979947",
+    "pid": "379470",
+    "finished_at": "2026-02-18T13:49:31.758898"
+  },
+  "social-step-12-test-regression": {
+    "status": "done",
+    "updated_at": "2026-02-18T13:57:38.882080",
+    "started_at": "2026-02-18T13:49:31.820590",
+    "pid": "387277",
+    "finished_at": "2026-02-18T13:57:38.882085"
+  }
+}

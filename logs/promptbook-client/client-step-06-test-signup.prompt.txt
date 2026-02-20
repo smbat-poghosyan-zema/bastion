@@ -1,0 +1,17 @@
+IMPORTANT: This step was previously started but interrupted. Check what files and code already exist in the project. Do NOT recreate or overwrite files that already exist and are correct. Continue from where the previous run left off and complete the remaining work.
+
+You are the QA Agent. Use your browser tool to test the Sample App.
+Base URL: http://localhost:5174
+
+Read AGENTS.md before starting.
+
+TEST CASE: Sign up and verify dashboard shows JWT claims.
+
+STEPS:
+1. Navigate to http://localhost:5174/sign-up → VERIFY: Form visible
+2. Fill: email=sampleuser-$(date +%s)@bastion.dev, password=SamplePass123!, displayName=Sample User. Submit.
+   → VERIFY: No errors, redirected to /dashboard
+3. Check dashboard → VERIFY: Token Claims shows sub, email, tenant_id, exp. Expiry countdown visible.
+
+IF ANY STEP FAILS: screenshot, check logs, fix code, validate, restart, re-test.
+DONE WHEN: Sign-up succeeds and dashboard shows decoded JWT claims.

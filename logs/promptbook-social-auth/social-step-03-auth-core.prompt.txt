@@ -1,0 +1,31 @@
+Read AGENTS.md fully. You are the Core Agent.
+
+TASK: Verify the OIDC client and OAuth state manager implementations.
+
+VERIFY:
+1. Read packages/auth-core/src/oauth/oidc-client.ts:
+   - OIDCClientConfig: { issuerUrl, clientId, clientSecret, redirectUri }
+   - OIDCClient interface: buildAuthorizationUrl(provider, codeVerifier, state, nonce),
+     exchangeCode(redirectUri, codeVerifier)
+   - Uses openid-client v6.x (discovery(), buildAuthorizationUrl(), authorizationCodeGrant())
+   - Lazy discovery, PKCE S256, direct_sign_in parameter
+   - Correct import ordering
+
+2. Read packages/auth-core/src/oauth/state-manager.ts:
+   - OAuthStateManagerConfig: { valkey, keyPrefix, ttlSeconds }
+   - OAuthState: { codeVerifier, nonce, provider, tenantId, redirectUri? }
+   - storeState(state) → stateKey, consumeState(stateKey) → state|null
+   - Uses GETDEL for atomic single-use consumption
+   - Key format: {prefix}oauth-state:{uuid}
+
+3. Verify barrel exports.
+
+FIX: openid-client v6 API issues, PKCE, GETDEL usage, error handling.
+
+4. Add/verify tests:
+   - State manager: store/consume round-trip, null for missing key, single-use
+   - OIDC client: buildAuthorizationUrl params, discovery failure handling
+
+VALIDATION:
+pnpm --filter @bastion/auth-core test && pnpm typecheck && pnpm lint
+Fix any issues until all commands pass.

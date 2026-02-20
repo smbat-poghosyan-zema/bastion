@@ -1,0 +1,68 @@
+Read AGENTS.md fully. You are the API Agent adding "me" endpoints and tenant update to @bastion/auth-server.
+
+CONTEXT:
+The bastion-ui hardcodes tenant ID via VITE_TENANT_ID (apps/bastion-ui/src/config/env.ts line 6).
+To support multi-tenant switching, the UI needs runtime discovery of the current user's tenants.
+Multi-tenant membership is tracked in OpenFGA (no DB junction table). Each user has one primary
+tenantId in the DB, but may have OpenFGA tuples granting member/admin on multiple tenants.
+
+The auth-server already has:
+- JWT with claims: sub, email, display_name, tenant_id, scopes (see apps/auth-server/src/services/auth-service.ts)
+- OpenFGA authzClient with listObjects() method (packages/auth-authz/src/client/openfga-client.ts)
+- Admin routes at /api/v1/admin/* (apps/auth-server/src/routes/admin.ts)
+- AdminService with full CRUD (apps/auth-server/src/services/admin-service.ts)
+- Tenant queries including updateTenant in @bastion/auth-db (packages/auth-db/src/queries/tenant-queries.ts)
+
+REFERENCE FILES (read these first):
+- apps/auth-server/src/routes/admin.ts — existing admin route patterns, extractContext helper
+- apps/auth-server/src/services/admin-service.ts — existing service patterns, sanitizeUser, sanitizeTenant
+- packages/auth-authz/src/client/openfga-client.ts — listObjects() method
+- packages/auth-db/src/queries/tenant-queries.ts — updateTenant() query
+- packages/auth-types/src/api/admin-requests.ts — existing admin request schemas
+- packages/auth-types/src/models/tenant.ts — tenant model and updateTenantSchema
+
+BUILD:
+
+1. ADD adminUpdateTenantRequestSchema to @bastion/auth-types:
+   File: packages/auth-types/src/api/admin-requests.ts
+   - Add: adminUpdateTenantRequestSchema = z.object({
+       name: z.string().min(1).max(255).optional(),
+       plan: z.enum(['free', 'starter', 'pro', 'enterprise']).optional(),
+       settings: z.object({ features: z.record(z.string(), z.boolean()).default({}) }).optional(),
+     })
+   - Export type: AdminUpdateTenantRequest = z.infer<typeof adminUpdateTenantRequestSchema>
+   - Add to the barrel export in packages/auth-types/src/index.ts
+
+2. ADD updateTenant to AdminService:
+   File: apps/auth-server/src/services/admin-service.ts
+   - Add updateTenant method to the AdminService interface
+   - Implement: findTenantById, strip undefined, call updateTenant from auth-db, audit log
+   - Wire into the return object
+
+3. ADD getCurrentUser to AdminService:
+   - findUserById(db, userId), throw NotFoundError if missing, sanitizeUser()
+
+4. ADD getUserTenants to AdminService:
+   - Call authzClient.listObjects({ user: `user:${userId}`, relation: 'member', type: 'tenant' })
+   - Extract UUIDs, resolve each via findTenantById, filter nulls, sanitizeTenant()
+   - Fallback: if authzClient unavailable, return user's primary tenant from DB
+
+5. ADD routes in apps/auth-server/src/routes/admin.ts:
+   a. GET /api/v1/admin/users/me — no permission check, returns current user
+   b. GET /api/v1/admin/users/me/tenants — no permission check, returns user's tenants
+   c. PATCH /api/v1/admin/tenants/:id — requires can_manage_tenants on system:platform
+   IMPORTANT: "me" routes MUST be registered BEFORE /users/:id
+
+6. ADD tests for all new endpoints and service methods
+
+CONSTRAINTS:
+- "me" routes must NOT require x-tenant-id header
+- "me" routes MUST be before /users/:id to avoid path collision
+- No raw SQL — use Drizzle
+- Secrets never in logs
+
+VALIDATION:
+pnpm --filter @bastion/auth-types test && pnpm --filter @bastion/auth-types typecheck
+pnpm --filter @bastion/auth-server test && pnpm --filter @bastion/auth-server typecheck && pnpm lint
+
+DONE WHEN: All three new endpoints work, all existing tests pass, new tests cover happy+error paths.

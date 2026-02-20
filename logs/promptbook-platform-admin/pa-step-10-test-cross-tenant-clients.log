@@ -1,0 +1,30 @@
+## QA Test Results Summary
+
+### All 5 Test Steps: PASSED
+
+| Step | Test | Result |
+|------|------|--------|
+| 1 | Navigate to `/admin/clients` — page loads, two tabs visible, "Current Tenant" selected | PASS |
+| 2 | "Current Tenant" tab — shows 4 clients for Default tenant with Name, Type, Redirect URIs, Created, Actions columns | PASS |
+| 3 | "All Tenants" tab — shows 6 clients across tenants, includes Tenant column with badges ("Test Organization", "Default"), client names are clickable | PASS |
+| 4 | Tenant filter — dropdown shows all 5 tenants, filtering by "Test Organization" correctly shows 2 clients | PASS |
+| 5 | Switch back to "Current Tenant" — shows only Default tenant clients, no Tenant column | PASS |
+
+### Bug Found & Fixed
+
+**Issue**: Clicking a cross-tenant client name in the "All Tenants" tab returned 404/403 because the client detail page used the tenant-scoped endpoint (`GET /api/v1/admin/clients/:id`) which doesn't have access to other tenants' clients.
+
+**Fix**: Added a new platform-level endpoint and wired it through the full stack:
+
+| File | Change |
+|------|--------|
+| `packages/auth-db/src/queries/platform-queries.ts` | Added `findClientWithTenant()` query |
+| `packages/auth-db/src/queries/index.ts` | Exported new query |
+| `packages/auth-db/src/index.ts` | Exported new query |
+| `apps/auth-server/src/services/admin-service.ts` | Added `getPlatformClient()` method |
+| `apps/auth-server/src/routes/admin.ts` | Added `GET /api/v1/admin/platform/clients/:id` route |
+| `apps/bastion-ui/src/services/platform-api.ts` | Added `getPlatformClient()` + `PlatformClientDetail` type |
+| `apps/bastion-ui/src/pages/admin/clients/all-tenants-clients-tab.tsx` | Pass `tenantId` query param on navigation |
+| `apps/bastion-ui/src/pages/admin/clients/client-detail.tsx` | Use platform endpoint when `tenantId` param present |
+
+**All 377 tests pass** with zero regressions.

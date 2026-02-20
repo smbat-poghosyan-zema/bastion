@@ -1,0 +1,30 @@
+Read AGENTS.md fully. You are the Core Agent.
+
+PROBLEM: After sign-up, users have no OpenFGA permissions. The admin dashboard returns 403 for everything because no relationship tuples exist.
+
+FIX:
+1. Read apps/auth-server/src/services/auth-service.ts. Find the signUp function.
+2. Ensure AuthServiceDeps has optional authzClient?: AuthzClient.
+
+3. After successful user creation in signUp:
+   a. Count existing users in the tenant (query DB)
+   b. If FIRST user (count was 0 before sign-up):
+      - Write FGA tuples: user:{userId} → admin → tenant:{tenantId}
+      - Write: user:{userId} → member → tenant:{tenantId}
+      - Write: user:{userId} → admin → system:platform
+      - Log: "First user in tenant — granted admin permissions"
+   c. If NOT first user:
+      - Write only: user:{userId} → member → tenant:{tenantId}
+   d. Wrap ALL tuple writes in try/catch — never cause sign-up to fail
+
+4. Verify apps/auth-server/src/server.ts passes authzClient to createAuthService.
+
+5. Add tests:
+   - signUp grants admin+member tuples when first in tenant
+   - signUp grants only member when tenant has users
+   - signUp succeeds even if writeTuple throws
+   - signUp works when authzClient is undefined
+
+VALIDATION:
+pnpm --filter @bastion/auth-server test && pnpm typecheck && pnpm lint
+Fix any issues until all commands pass.

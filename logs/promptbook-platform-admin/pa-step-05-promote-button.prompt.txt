@@ -1,0 +1,155 @@
+Read AGENTS.md fully. You are the UI Agent adding promote/demote platform admin controls to the user detail page in @bastion/bastion-ui.
+
+REFERENCE FILES (read ALL of these first):
+- apps/bastion-ui/src/pages/admin/users/user-detail.tsx — user detail page with tabs, edit form, role management
+- apps/bastion-ui/src/services/users-api.ts — users API service
+- apps/bastion-ui/src/hooks/use-permissions.ts — usePermissions hook with canManageTenants
+- apps/bastion-ui/src/components/shared/require-permission.tsx — RequirePermission wrapper
+- apps/bastion-ui/src/components/shared/confirm-dialog.tsx — ConfirmDialog component
+- apps/bastion-ui/src/components/ui/badge.tsx — Badge component
+- apps/bastion-ui/src/components/ui/button.tsx — Button with variants (default, destructive)
+
+BUILD:
+
+1. MODIFY apps/bastion-ui/src/services/users-api.ts:
+   Add two new methods to the usersApi object:
+
+   /** Promote a user to platform admin. */
+   promoteToPlatformAdmin(userId: string): Promise<SingleItemResponse<User>> {
+     return apiClient.post<SingleItemResponse<User>>(
+       `/api/v1/admin/users/${userId}/promote-platform-admin`,
+       {},
+     );
+   },
+
+   /** Demote a user from platform admin. */
+   demotePlatformAdmin(userId: string): Promise<SingleItemResponse<User>> {
+     return apiClient.post<SingleItemResponse<User>>(
+       `/api/v1/admin/users/${userId}/demote-platform-admin`,
+       {},
+     );
+   },
+
+2. MODIFY apps/bastion-ui/src/pages/admin/users/user-detail.tsx:
+   - Import RequirePermission from '@/components/shared/require-permission'
+   - Import Crown from 'lucide-react' (for platform admin icon)
+   - Import usePermissions from '@/hooks/use-permissions'
+
+   a. Read isPlatformAdmin from the user detail query response (user.isPlatformAdmin)
+
+   b. Add a "Platform Admin Status" section after the user info header, wrapped in:
+      <RequirePermission permission="canManageTenants">
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <Crown className="size-4" />
+              Platform Admin Status
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            {user.isPlatformAdmin ? (
+              <div className="space-y-3">
+                <div className="flex items-center gap-2">
+                  <Badge variant="default" className="bg-amber-500">Platform Admin</Badge>
+                  <span className="text-sm text-muted-foreground">
+                    This user has platform-wide administrative access.
+                  </span>
+                </div>
+                <ConfirmDialog
+                  title="Demote Platform Admin"
+                  description="This will revoke platform-wide admin access and terminate all active sessions for this user. They will need to sign in again."
+                  confirmText="Demote"
+                  variant="destructive"
+                  onConfirm={() => demoteMutation.mutate(user.id)}
+                  isLoading={demoteMutation.isPending}
+                >
+                  <Button variant="destructive" size="sm">
+                    Demote from Platform Admin
+                  </Button>
+                </ConfirmDialog>
+              </div>
+            ) : (
+              <div className="space-y-3">
+                <span className="text-sm text-muted-foreground">
+                  This user does not have platform admin access.
+                </span>
+                <ConfirmDialog
+                  title="Promote to Platform Admin"
+                  description="This will grant platform-wide admin access, allowing this user to manage all tenants, view all users and clients, and promote/demote other admins."
+                  confirmText="Promote"
+                  onConfirm={() => promoteMutation.mutate(user.id)}
+                  isLoading={promoteMutation.isPending}
+                >
+                  <Button variant="default" size="sm">
+                    Promote to Platform Admin
+                  </Button>
+                </ConfirmDialog>
+              </div>
+            )}
+          </CardContent>
+        </Card>
+      </RequirePermission>
+
+   c. Add mutations:
+      const promoteMutation = useMutation({
+        mutationFn: (userId: string) => usersApi.promoteToPlatformAdmin(userId),
+        onSuccess: () => {
+          toast.success('User promoted to platform admin');
+          queryClient.invalidateQueries({ queryKey: ['users', id] });
+        },
+        onError: (err) => toast.error(err instanceof Error ? err.message : 'Failed to promote user'),
+      });
+
+      const demoteMutation = useMutation({
+        mutationFn: (userId: string) => usersApi.demotePlatformAdmin(userId),
+        onSuccess: () => {
+          toast.success('User demoted from platform admin');
+          queryClient.invalidateQueries({ queryKey: ['users', id] });
+        },
+        onError: (err) => toast.error(err instanceof Error ? err.message : 'Failed to demote user'),
+      });
+
+   d. Prevent showing promote/demote for the current user (self):
+      const { userId: currentUserId } = usePermissions();
+      If user.id === currentUserId, show a disabled state or text "You cannot change your own platform admin status"
+
+3. ADD tests:
+   File: apps/bastion-ui/src/tests/unit/pages/user-detail-platform-admin.test.tsx
+   - Test "Platform Admin Status" section appears when canManageTenants is true
+   - Test "Platform Admin Status" section is hidden for non-platform admins
+   - Test "Promote to Platform Admin" button shown when user is not platform admin
+   - Test "Demote from Platform Admin" button shown when user is platform admin
+   - Test promote mutation calls correct API endpoint
+   - Test demote mutation calls correct API endpoint
+   - Test self-promotion/demotion is disabled
+   - Test confirmation dialog appears before promote/demote
+
+   Update MSW handlers:
+   - Add handler for POST /api/v1/admin/users/:id/promote-platform-admin:
+     Return { data: { ...mockUser, isPlatformAdmin: true } }
+   - Add handler for POST /api/v1/admin/users/:id/demote-platform-admin:
+     Return { data: { ...mockUser, isPlatformAdmin: false } }
+
+CONSTRAINTS:
+- Platform admin section ONLY visible when current user has canManageTenants permission
+- Use existing ConfirmDialog component — do not create custom confirmation
+- Demote button uses destructive variant
+- Demote confirmation must warn about session revocation
+- Current user cannot promote/demote themselves
+- Invalidate user query cache on success to refresh the UI state
+- Follow existing mutation patterns in user-detail.tsx
+- Keep user-detail.tsx under 300 lines — extract platform admin section into sub-component if needed
+
+VALIDATION:
+pnpm --filter @bastion/bastion-ui typecheck
+pnpm --filter @bastion/bastion-ui build
+pnpm --filter @bastion/bastion-ui test
+
+DONE WHEN:
+- Platform admins see promote/demote buttons on user detail page
+- Confirmation dialog shown before action
+- Promote writes FGA tuple via API
+- Demote deletes FGA tuple via API
+- Self-promotion/demotion is prevented
+- Non-platform admins see no platform admin section
+- All existing tests still pass

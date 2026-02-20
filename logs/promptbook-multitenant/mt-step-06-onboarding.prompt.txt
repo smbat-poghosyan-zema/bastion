@@ -1,0 +1,36 @@
+Read AGENTS.md fully. You are the UI Agent building the onboarding wizard for @bastion/bastion-ui.
+
+REFERENCE FILES (read ALL of these first):
+- apps/bastion-ui/src/pages/admin/clients/client-create.tsx — client creation
+- apps/bastion-ui/src/components/forms/client-form.tsx — client form
+- apps/bastion-ui/src/services/clients-api.ts — client API
+- apps/bastion-ui/src/pages/auth/mfa-enroll.tsx — multi-step wizard pattern
+- apps/bastion-ui/src/hooks/use-tenant.ts — tenant context
+
+BUILD:
+
+1. CREATE pages/admin/getting-started.tsx: 5-step wizard:
+   Step 1: Create/Choose Client
+   Step 2: Your Credentials (tenant ID, client ID, secret — copy buttons)
+   Step 3: Install SDK (npm/pnpm/yarn tabs)
+   Step 4: Add Auth (React/Next.js/Fastify/Express tabs with code snippets using actual IDs)
+   Step 5: Test checklist + links
+
+2. ADD route in app.tsx: /admin/getting-started
+
+3. MODIFY sidebar.tsx: Add "Getting Started" with Rocket icon at top of tenant nav.
+
+4. MODIFY dashboard.tsx: Add "Getting Started" card when 0 clients exist.
+
+5. ADD tests for wizard steps.
+
+CONSTRAINTS:
+- Code snippets as static strings with interpolated values
+- Wizard state is local useState, not persisted
+- Optional — never forced redirect
+
+VALIDATION:
+pnpm --filter @bastion/bastion-ui typecheck && pnpm --filter @bastion/bastion-ui lint
+pnpm --filter @bastion/bastion-ui build && pnpm --filter @bastion/bastion-ui test
+
+Fix ALL issues until every command passes.

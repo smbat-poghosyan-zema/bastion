@@ -1,0 +1,18 @@
+You are the QA Agent. Use your browser tool to test the Bastion UI.
+Base URL: http://localhost:5173
+
+Read AGENTS.md before starting.
+
+TEST CASE: MFA TOTP enrollment UI.
+
+STEPS:
+1. Find MFA settings page (try /admin/settings/mfa, /admin/mfa, /settings/security, or nav menu)
+   → VERIFY: Page loads
+2. Click "Enable TOTP" or "Set up Authenticator"
+   → VERIFY: QR code displayed, secret key shown
+3. Verify input field for code and confirm button exist
+
+NOTE: Cannot complete full TOTP verification in browser test. Verify enrollment UI works.
+
+IF ANY STEP FAILS: fix code, validate, re-test.
+DONE WHEN: MFA enrollment UI shows QR code and input fields.

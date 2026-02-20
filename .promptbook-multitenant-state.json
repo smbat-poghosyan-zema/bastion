@@ -1,0 +1,93 @@
+{
+  "mt-step-01-backend-me": {
+    "status": "done",
+    "updated_at": "2026-02-16T15:45:50.716825",
+    "started_at": "2026-02-16T15:40:34.536259",
+    "pid": "125907",
+    "finished_at": "2026-02-16T15:45:50.716831"
+  },
+  "mt-step-02-tenant-store": {
+    "status": "done",
+    "updated_at": "2026-02-16T15:53:37.697511",
+    "started_at": "2026-02-16T15:45:50.779135",
+    "pid": "136367",
+    "finished_at": "2026-02-16T15:53:37.697517"
+  },
+  "mt-step-03-tenant-switcher": {
+    "status": "done",
+    "updated_at": "2026-02-16T15:58:51.532443",
+    "started_at": "2026-02-16T15:53:37.768500",
+    "pid": "152359",
+    "finished_at": "2026-02-16T15:58:51.532449"
+  },
+  "mt-step-04-tenant-pages": {
+    "status": "done",
+    "updated_at": "2026-02-16T16:05:18.121320",
+    "started_at": "2026-02-16T15:58:51.601208",
+    "pid": "161740",
+    "finished_at": "2026-02-16T16:05:18.121326"
+  },
+  "mt-step-05-permissions": {
+    "status": "done",
+    "updated_at": "2026-02-16T16:11:01.912342",
+    "started_at": "2026-02-16T16:05:18.190589",
+    "pid": "173001",
+    "finished_at": "2026-02-16T16:11:01.912348"
+  },
+  "mt-step-06-onboarding": {
+    "status": "done",
+    "updated_at": "2026-02-16T16:20:24.330344",
+    "started_at": "2026-02-16T16:11:01.976174",
+    "pid": "186467",
+    "finished_at": "2026-02-16T16:20:24.330349"
+  },
+  "mt-step-07-sample-app": {
+    "status": "done",
+    "updated_at": "2026-02-16T16:26:41.551287",
+    "started_at": "2026-02-16T16:20:24.405894",
+    "pid": "204644",
+    "finished_at": "2026-02-16T16:26:41.551293"
+  },
+  "mt-step-08-regression-polish": {
+    "status": "done",
+    "updated_at": "2026-02-16T16:41:00.691501",
+    "started_at": "2026-02-16T16:32:21.251199",
+    "pid": "228070",
+    "finished_at": "2026-02-16T16:41:00.691509"
+  },
+  "mt-step-09-test-login-tenant": {
+    "status": "done",
+    "updated_at": "2026-02-16T16:52:49.795656",
+    "started_at": "2026-02-16T16:41:13.382375",
+    "pid": "256741",
+    "finished_at": "2026-02-16T16:52:49.795662"
+  },
+  "mt-step-10-test-tenant-mgmt": {
+    "status": "done",
+    "updated_at": "2026-02-16T17:10:19.406884",
+    "started_at": "2026-02-16T16:52:49.862817",
+    "pid": "283621",
+    "finished_at": "2026-02-16T17:10:19.406890"
+  },
+  "mt-step-11-test-client-guide": {
+    "status": "done",
+    "updated_at": "2026-02-16T17:20:04.794505",
+    "started_at": "2026-02-16T17:10:19.476264",
+    "pid": "315673",
+    "finished_at": "2026-02-16T17:20:04.794511"
+  },
+  "mt-step-12-test-sample-app": {
+    "status": "done",
+    "updated_at": "2026-02-16T17:29:35.036116",
+    "started_at": "2026-02-16T17:20:04.859345",
+    "pid": "334693",
+    "finished_at": "2026-02-16T17:29:35.036123"
+  },
+  "mt-step-13-test-permissions": {
+    "status": "done",
+    "updated_at": "2026-02-16T17:37:47.995369",
+    "started_at": "2026-02-16T17:29:35.110999",
+    "pid": "352754",
+    "finished_at": "2026-02-16T17:37:47.995375"
+  }
+}

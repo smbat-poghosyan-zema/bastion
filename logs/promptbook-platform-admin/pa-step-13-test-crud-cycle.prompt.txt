@@ -1,0 +1,87 @@
+You are the QA Agent. Use your browser tool to test the Bastion UI.
+Base URL: http://localhost:5173
+
+Read AGENTS.md before starting.
+
+TEST CASE: Create a tenant, switch to it, create user/client/role within it, verify all appear in cross-tenant views, then delete everything and verify removal.
+
+PRECONDITION: Signed in as a platform admin.
+
+STEPS:
+1. CREATE TENANT:
+   Navigate to /admin/tenants → Click "Create Tenant"
+   Fill: Name "CRUD Org", Slug "crud-org", Plan "starter"
+   Submit
+   → VERIFY: Tenant created successfully
+
+2. SWITCH TO NEW TENANT:
+   Open tenant switcher → click "CRUD Org"
+   → VERIFY: Switched to "CRUD Org"
+   → VERIFY: Dashboard shows data for "CRUD Org"
+
+3. CREATE USER IN CRUD ORG:
+   Navigate to /admin/users → Click "Create User"
+   Fill: Email "crud-user@test.dev", Password "CrudUser123!", Display Name "CRUD User"
+   Submit
+   → VERIFY: User created, appears in users list
+
+4. CREATE CLIENT IN CRUD ORG:
+   Navigate to /admin/clients → Click "Create Client"
+   Fill: Name "CRUD App", Type "spa", Redirect URI "http://localhost:3000/callback"
+   Submit
+   → VERIFY: Client created, appears in clients list
+
+5. CREATE ROLE IN CRUD ORG:
+   Navigate to /admin/roles → Click "Create Role"
+   Fill: Name "crud-viewer", Display Name "CRUD Viewer", Description "Test role for CRUD cycle"
+   Submit
+   → VERIFY: Role created, appears in roles list
+
+6. ASSIGN ROLE TO USER:
+   Navigate to /admin/users → Click on "CRUD User"
+   Go to roles tab → Assign "CRUD Viewer" role
+   → VERIFY: Role assigned successfully
+
+7. VERIFY IN CROSS-TENANT VIEWS:
+   Navigate to /admin/users → Click "All Tenants" tab
+   → VERIFY: "CRUD User" visible with "CRUD Org" tenant badge
+   Navigate to /admin/clients → Click "All Tenants" tab
+   → VERIFY: "CRUD App" visible with "CRUD Org" tenant badge
+
+8. DELETE IN REVERSE ORDER:
+   a. Remove role from user:
+      Navigate to /admin/users → Click "CRUD User" → Roles tab → Remove "CRUD Viewer"
+      → VERIFY: Role removed
+
+   b. Delete role:
+      Navigate to /admin/roles → Click "CRUD Viewer" → Delete → Confirm
+      → VERIFY: Role deleted, removed from list
+
+   c. Delete client:
+      Navigate to /admin/clients → Click "CRUD App" → Delete → Confirm
+      → VERIFY: Client deleted, removed from list
+
+   d. Delete user:
+      Navigate to /admin/users → Click "CRUD User" → Delete → Confirm
+      → VERIFY: User deleted, removed from list
+
+   e. Switch to a different tenant (original tenant):
+      Open tenant switcher → switch away from "CRUD Org"
+
+   f. Delete tenant:
+      Navigate to /admin/tenants → Click "CRUD Org" → Delete → Confirm
+      → VERIFY: Tenant deleted, removed from list
+
+9. VERIFY REMOVAL FROM CROSS-TENANT VIEWS:
+   Navigate to /admin/users → Click "All Tenants" tab
+   → VERIFY: "CRUD User" no longer in list
+   Navigate to /admin/clients → Click "All Tenants" tab
+   → VERIFY: "CRUD App" no longer in list
+
+IF ANY STEP FAILS:
+1. Take screenshot and note which step failed
+2. Check browser console and network requests
+3. Check auth-server logs
+4. Fix code, validate, restart, re-test from the failed step
+
+DONE WHEN: Full create→verify→delete cycle completes. All resources created appear in cross-tenant views, and all deletions are properly reflected in both per-tenant and cross-tenant views.

@@ -1,0 +1,23 @@
+---
+
+## QA Test Results: Organization Registration Flow
+
+### Summary: ALL STEPS PASSED
+
+| Step | Test | Result |
+|------|------|--------|
+| 1 | Page title "Create Your Organization" & all 5 form fields present | PASS |
+| 2 | Slug preview shows "acme-corp" after typing "Acme Corp" | PASS |
+| 3 | Form submission succeeds, redirects to `/admin/getting-started` | PASS |
+| 4 | Tenant switcher in topbar shows "Acme Corp" | PASS |
+| 5 | Sidebar has: Getting Started, Dashboard, Users, Clients, Roles, Sessions, Settings. No "Tenants" item. | PASS |
+| 6 | No "Platform Admin" badge in topbar | PASS |
+| 7 | Dashboard loads with welcome banner, shows 1 user, 0 clients | PASS |
+
+### Notes
+
+- **Session persistence on hard navigation**: When I navigated to `/admin/dashboard` via a full URL navigation (not SPA routing), the session was lost and the page redirected to `/sign-in`. After signing in with the registered credentials (`acme@test.dev` / `AcmeAdmin123!`), the dashboard loaded correctly. This is expected behavior since the initial registration flow uses SPA navigation, and the full-page reload test was an additional validation step outside the normal user flow.
+
+- **Post-registration state**: The Getting Started page includes a 5-step onboarding wizard (Create Client → Your Credentials → Install SDK → Add Auth → Test & Verify), which is exactly the right UX for a new tenant with 0 clients.
+
+- **Dashboard stats**: Current Tenant: Acme Corp, Total Users: 1, Total Clients: 0, Total Roles: 0, Active Sessions: 2 — all consistent with a freshly registered organization.

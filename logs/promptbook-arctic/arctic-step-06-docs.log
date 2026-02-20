@@ -1,0 +1,31 @@
+All documentation has been updated. Here's a summary of every change made:
+
+---
+
+## Handoff Note
+
+### Files Created
+- `docs/adr/0008-arctic-replaces-logto-for-social-sign-in.md` — New ADR documenting the architectural decision to replace Logto with Arctic
+
+### Files Modified
+
+| File | Changes |
+|---|---|
+| `docs/adr/0001-use-logto-as-idp.md` | Status → "Superseded by ADR-0008"; supersession banner added at top |
+| `docs/adr/0007-social-sign-in-via-logto.md` | Status → "Superseded by ADR-0008"; supersession banner added at top |
+| `docs/adr/0004-jwt-over-paseto.md` | Removed 2 Logto references in Context/Consequences (replaced with generic "third-party relying parties") |
+| `docs/adr/0006-bff-pattern-for-spa.md` | Removed 2 Logto references in options list and flow description |
+| `AGENTS.md` | docker-compose comment cleaned; ADR list extended with 0007/0008 entries; `GOOGLE_CLIENT_ID`/`GOOGLE_CLIENT_SECRET` added to env vars; `openid-client` added to forbidden deps |
+| `README.md` | Description, architecture diagram, tech stack table, quick start comment, env vars table, ADR range (0001–0008) all updated |
+| `docs/DEPLOYMENT.md` | Logto row removed from services table; docker-compose comment cleaned; `LOGTO_*` vars replaced with `GOOGLE_CLIENT_ID`/`GOOGLE_CLIENT_SECRET`; Google OAuth setup section added |
+| `packages/openapi-spec/spec.yaml` | Social callback description: "via Logto" → "via Google OAuth" |
+
+### New Environment Variables
+- `GOOGLE_CLIENT_ID` — Google OAuth client ID for social sign-in via Arctic
+- `GOOGLE_CLIENT_SECRET` — Google OAuth client secret for social sign-in via Arctic
+
+### Removed Environment Variables
+- `LOGTO_ENDPOINT`, `LOGTO_APP_ID`, `LOGTO_APP_SECRET`, `LOGTO_MANAGEMENT_API_RESOURCE`
+
+### Validation
+All operational docs (AGENTS.md, README.md, DEPLOYMENT.md, SECURITY-MODEL.md, spec.yaml) are clean of Logto references. Remaining Logto mentions exist only in the superseded ADR-0001 and ADR-0007 bodies (which is correct — superseded ADRs preserve their original rationale) and in AGENTS.md's ADR filename index (annotated as superseded).

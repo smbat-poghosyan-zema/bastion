@@ -1,0 +1,20 @@
+Read AGENTS.md fully. You are the API Agent.
+
+Create apps/sample-api/ — a tiny Fastify server using bastionAuthPlugin from @bastion/auth-sdk/fastify.
+
+Read packages/auth-sdk/src/middleware/fastify-auth.ts to understand the plugin.
+
+1. package.json: @bastion/sample-api, private, type:module. Deps: fastify ^5, @fastify/cors ^10, @bastion/auth-sdk workspace:*. DevDeps: typescript ^5.6, tsx ^4, vitest ^2.1.
+2. tsconfig.json: extends ../../tsconfig.base.json, outDir: dist, rootDir: src.
+3. src/config/env.ts: PORT=4000, AUTH_SERVER_URL, JWKS_URL (default :3000/.well-known/jwks.json), JWT_ISSUER, JWT_AUDIENCE.
+4. src/routes/me.ts: GET /api/me → returns request.bastionUser claims.
+5. src/routes/notes.ts: GET /api/notes → returns mock notes array with user's sub embedded.
+6. src/server.ts: Fastify + cors (origin :5174) + bastionAuthPlugin(jwksUrl, issuer, audience) + routes. Listen on port 4000.
+7. README.md.
+8. Basic tests with mocked auth plugin.
+
+IMPORTANT: Check what the auth-server uses as JWT issuer. Read apps/auth-server/src/config/index.ts to find config.token.issuer. The sample-api's JWT_ISSUER must match.
+
+VALIDATION:
+pnpm --filter @bastion/sample-api test && pnpm --filter @bastion/sample-api typecheck && pnpm lint
+Fix any issues until all commands pass.

@@ -1,0 +1,38 @@
+You are the QA Agent. Use your browser tool to test the Bastion UI.
+Base URL: http://localhost:5173
+
+Read AGENTS.md before starting.
+
+TEST CASE: Navigate to the clients list and verify the "All Tenants" tab shows clients across all tenants.
+
+PRECONDITION: Signed in as platform admin (from Step 8). At least one tenant with clients exists.
+
+STEPS:
+1. Navigate to http://localhost:5173/admin/clients
+   → VERIFY: Clients list page loads without errors
+   → VERIFY: Two tabs visible: "Current Tenant" and "All Tenants"
+   → VERIFY: "Current Tenant" tab selected by default
+
+2. Check "Current Tenant" tab:
+   → VERIFY: Shows clients for current tenant only
+   → VERIFY: Standard columns visible (Name, Type, Created, etc.)
+
+3. Click "All Tenants" tab:
+   → VERIFY: Tab switches, data reloads
+   → VERIFY: Table includes a "Tenant" column with tenant name badges
+   → VERIFY: Clients from multiple tenants visible (if multiple tenants exist)
+   → VERIFY: Each client row links to client detail page
+
+4. Test tenant filter:
+   → VERIFY: Tenant filter dropdown visible
+   → VERIFY: Filtering by specific tenant works
+
+5. Switch back to "Current Tenant" tab:
+   → VERIFY: Shows only current tenant clients
+   → VERIFY: No Tenant column
+
+IF ANY STEP FAILS:
+1. Take screenshot, check network requests for /api/v1/admin/platform/clients
+2. Fix code, validate, re-test
+
+DONE WHEN: "All Tenants" tab shows cross-tenant clients with tenant badges, filter works, tab switching works.

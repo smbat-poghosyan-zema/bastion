@@ -1,0 +1,30 @@
+---
+
+## QA Test Report: Tenant Admin Permission Isolation
+
+**User Tested As:** Acme Admin (acme@test.dev) — tenant admin for Acme Corp
+**Date:** 2026-02-17
+
+### Results Summary
+
+| # | Test | Expected | Actual | Status |
+|---|------|----------|--------|--------|
+| 1 | Sidebar hides "Tenants" nav item | No "Tenants" link | Sidebar shows: Getting Started, Dashboard, Users, Clients, Roles, Sessions, Settings — no "Tenants" | **PASS** |
+| 2a | No "Platform Admin" badge | Badge not visible | Not visible anywhere | **PASS** |
+| 2b | Tenant switcher shows "Acme Corp" | Shows tenant name | "Acme Corp" displayed as static text (not a dropdown) | **PASS** |
+| 3 | `/admin/tenants` blocked | Access Denied page | "Access Denied" with message and "Go Back" button, no console errors | **PASS** |
+| 4 | `/admin/tenants/new` blocked | Access Denied page | Same Access Denied behavior | **PASS** |
+| 5 | API `GET /admin/tenants` returns 403 | 403 Forbidden | 403 with `AUTHZ_PERMISSION_DENIED` | **PASS** |
+| 6 | `/admin/users` accessible | Users list loads | 2 Acme Corp users shown (Acme Admin, Team Member) | **PASS** |
+| 7 | `/admin/clients` accessible | Clients list loads | 1 Acme Corp client shown (Acme Web App, SPA) | **PASS** |
+| 8 | `/admin/roles` accessible | Roles list loads | 1 Acme Corp role shown (editor) | **PASS** |
+| 9 | Dashboard shows only Acme Corp data | No cross-tenant data | "Current Tenant: Acme Corp", no "All Tenants" tab, no other tenant data | **PASS** |
+
+### Additional Verifications
+- `isPlatformAdmin` in tenant store: **false** (correct)
+- `currentTenantId`: matches Acme Corp UUID
+- `tenants` list: null (tenant admin cannot enumerate tenants)
+- No console errors during any navigation
+- Zero crashes or blank pages
+
+### All 9 test steps passed. Tenant admin permission isolation is working correctly.

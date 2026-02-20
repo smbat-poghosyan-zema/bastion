@@ -1,0 +1,31 @@
+You are the QA Agent. Use your browser tool to test the Bastion UI.
+Base URL: http://localhost:5173
+
+Read AGENTS.md before starting.
+
+TEST CASE: Connected Accounts page displays correctly.
+
+PRECONDITION: Signed in.
+
+STEPS:
+1. Navigate to /admin/settings/social
+   → VERIFY: Page loads, "Connected Accounts" heading visible
+
+2. Check content (one of these states):
+   STATE A (no accounts linked):
+   → VERIFY: "Available providers" card shown
+   → VERIFY: "Connect Google account" button visible (data-testid="connect-google")
+
+   STATE B (Google linked):
+   → VERIFY: Google entry with icon, email, "Connected" badge
+   → VERIFY: "Disconnect" button visible (data-testid="unlink-google")
+
+3. If STATE A: click "Connect Google account"
+   → VERIFY: Browser attempts redirect (API call works)
+
+4. If STATE B: click "Disconnect"
+   → VERIFY: Confirmation dialog: "Disconnect Google?"
+   → Click Cancel to dismiss
+
+IF ANY STEP FAILS: screenshot, check social-accounts.tsx and social-auth routes, fix, re-test.
+DONE WHEN: Connected Accounts page displays correct content.

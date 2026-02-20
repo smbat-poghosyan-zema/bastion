@@ -1,0 +1,28 @@
+All done. Here's a summary of every change made:
+
+---
+
+## Handoff Note
+
+### Files modified
+
+**`packages/auth-core/package.json`**
+- Removed `"openid-client": "^6.8.2"` from `dependencies`
+- Added `"arctic": "^3.6.0"` (resolved to `3.7.0` at install time)
+
+**`AGENTS.md`** (and identically **`CLAUDE.md`**)
+- Section 1 — Project Identity table:
+  - `**IdP**` row: `Logto (self-hosted, OSS)` → `Direct OAuth via Arctic (no external IdP)`
+  - `**OIDC Client**` row: `openid-client v6.x (by @panva)` → `Arctic v3.x (direct OAuth)`
+- Section 12 — Environment Variables: removed the `# Logto` block (`LOGTO_ENDPOINT`, `LOGTO_APP_ID`, `LOGTO_APP_SECRET`, `LOGTO_MANAGEMENT_API_RESOURCE`)
+- Section 13.1 — Approved Dependencies (Runtime): replaced `openid-client` with `arctic (Arctic — direct OAuth provider integration)`
+- Section 13.2 — Forbidden Dependencies: updated `passport` note from `use openid-client + Arctic` → `use Arctic for direct OAuth integration`
+
+### Validation result
+
+- `pnpm install` succeeded; `arctic 3.7.0` is present in `packages/auth-core/node_modules/arctic`
+- `openid-client` is not present in `node_modules` (correctly removed)
+
+### Known gaps for the next agent
+
+- Source files under `packages/auth-core/src/oauth/` still `import` from `openid-client` — those will cause `pnpm typecheck` to fail. The API Agent / Core Agent must migrate those imports to the `arctic` v3 API.

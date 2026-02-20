@@ -1,0 +1,25 @@
+All validation passes:
+
+| Command | Result |
+|---------|--------|
+| `pnpm --filter @bastion/bastion-ui typecheck` | 0 errors |
+| `pnpm --filter @bastion/bastion-ui lint` | 0 errors (3 pre-existing warnings in UI primitives) |
+| `pnpm --filter @bastion/bastion-ui build` | Built successfully |
+| `pnpm --filter @bastion/bastion-ui test` | 41 test files, 335 tests, all passing |
+
+## Summary of Changes
+
+### New Files
+- **`apps/bastion-ui/src/pages/admin/getting-started.tsx`** — 5-step onboarding wizard:
+  - **Step 1: Create/Choose Client** — Lists existing clients or shows ClientForm to create new one. Uses derived mode (choose vs create) that reacts to async data loading.
+  - **Step 2: Your Credentials** — Displays tenant ID, client ID, and client secret with copy-to-clipboard buttons. Shows warning about one-time secret visibility.
+  - **Step 3: Install SDK** — Tabbed view (npm/pnpm/yarn) with install commands and copy buttons.
+  - **Step 4: Add Auth** — Tabbed code snippets (React/Next.js/Fastify/Express) interpolated with actual tenant and client IDs.
+  - **Step 5: Test & Verify** — Interactive checklist (5 items), completion celebration, and useful links to client settings, users, and roles.
+
+- **`apps/bastion-ui/src/tests/unit/pages/getting-started.test.tsx`** — 33 tests covering all 5 wizard steps (header, progress, navigation between steps, data display, tab switching, checklist toggling, completion state).
+
+### Modified Files
+- **`apps/bastion-ui/src/app.tsx`** — Added `getting-started` route under `/admin`.
+- **`apps/bastion-ui/src/components/layout/sidebar.tsx`** — Added "Getting Started" with Rocket icon at top of tenant nav.
+- **`apps/bastion-ui/src/pages/admin/dashboard.tsx`** — Added "Getting Started" card that shows when 0 clients exist, with a link to the wizard.

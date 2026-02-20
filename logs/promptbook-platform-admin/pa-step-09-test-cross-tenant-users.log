@@ -1,0 +1,32 @@
+---
+
+## QA Test Report: Users List - "All Tenants" Tab
+
+### Overall Result: PASS (with 1 minor bug)
+
+| Step | Test | Result |
+|------|------|--------|
+| 1 | Users list page loads at `/admin/users` | PASS |
+| 1 | Two tabs visible: "Current Tenant" and "All Tenants" | PASS |
+| 1 | "Current Tenant" selected by default | PASS |
+| 2 | Current Tenant shows users for default tenant only | PASS |
+| 2 | Standard columns: Display Name, Email, Status, Email Verified, Created, Actions | PASS |
+| 2 | Pagination works (Page 1 of 2 → Page 2 of 2) | PASS |
+| 3 | All Tenants tab switches, data reloads | PASS |
+| 3 | Table includes "Tenant" column | PASS |
+| 3 | Tenant names shown as badges ("Default", "Test Organization") | PASS |
+| 3 | Users from multiple tenants visible | PASS |
+| 3 | User names link to user detail page | PASS |
+| 4 | Tenant filter dropdown visible with "All Tenants" default | PASS |
+| 4 | Dropdown lists all tenants (Default, Org, org1, org3, Test Organization) | PASS |
+| 4 | Selecting a tenant filters correctly (Test Organization → 2 users) | PASS |
+| 4 | Resetting to "All Tenants" shows all users again | PASS |
+| 5 | Pagination on All Tenants tab works (Page 1→2) | PASS |
+| 6 | Switching back to Current Tenant shows only current tenant users | PASS |
+| 6 | Tenant column no longer visible on Current Tenant tab | PASS |
+| - | No console errors throughout testing | PASS |
+
+### Bug Found (Minor - P3)
+
+**Pagination count not recalculated after tenant filter:**
+When filtering by "Test Organization" (which has only 2 users fitting on 1 page), the pagination still shows "Page 1 of 2". Clicking to Page 2 shows "No users found." The total page count should be recalculated based on the filtered dataset.

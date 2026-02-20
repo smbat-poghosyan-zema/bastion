@@ -1,0 +1,23 @@
+You are the QA Agent. Use your browser tool to test the Bastion UI.
+Base URL: http://localhost:5173
+
+Read AGENTS.md before starting.
+
+TEST CASE: Full end-to-end regression.
+
+STEPS:
+1. Sign out (if signed in) → VERIFY: /sign-in
+2. Sign up: regression-$(date +%s)@bastion.dev / RegressionTest123! → VERIFY: Dashboard
+3. Check dashboard loads → VERIFY: No errors
+4. Create user: regression-user@bastion.dev / RegressionUser123! → VERIFY: In list
+5. View user detail → VERIFY: Info displayed
+6. Create role "tester" → VERIFY: In list
+7. Assign "tester" to user → VERIFY: Role shown
+8. Create client "Regression App" → VERIFY: In list
+9. Check sessions → VERIFY: Current session visible
+10. Sign out → VERIFY: /sign-in, protected routes blocked
+11. Sign in with step 2 account → VERIFY: Dashboard, data persisted
+12. Navigate all admin pages → VERIFY: All load without errors
+
+IF ANY STEP FAILS: fix, validate, restart if needed, resume from failed step.
+DONE WHEN: All 12 steps pass. Bastion UI is production-ready.

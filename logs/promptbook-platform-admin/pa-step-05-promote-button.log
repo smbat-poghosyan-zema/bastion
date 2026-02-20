@@ -1,0 +1,33 @@
+All tasks complete. Here's a summary of what was implemented:
+
+## Summary
+
+### Files Modified
+1. **`apps/bastion-ui/src/services/users-api.ts`** — Added `promoteToPlatformAdmin()` and `demotePlatformAdmin()` API methods that POST to the corresponding endpoints.
+
+2. **`apps/bastion-ui/src/pages/admin/users/user-detail.tsx`** — Imported `PlatformAdminSection` and renders it between the PageHeader and Tabs. Extracts `isPlatformAdmin` from the enriched API response.
+
+3. **`apps/bastion-ui/src/tests/mocks/handlers.ts`** — Added MSW handlers for `POST /api/v1/admin/users/:id/promote-platform-admin` and `POST /api/v1/admin/users/:id/demote-platform-admin`.
+
+### Files Created
+4. **`apps/bastion-ui/src/pages/admin/users/platform-admin-section.tsx`** — Extracted sub-component containing the Platform Admin Status card with:
+   - `RequirePermission` wrapper gated on `canManageTenants`
+   - Crown icon and "Platform Admin" badge for current admins
+   - Promote/Demote buttons with `ConfirmDialog` confirmation
+   - Self-protection: shows "You cannot change your own platform admin status" when viewing self
+   - Destructive variant for demote, default variant for promote
+   - Demote confirmation warns about session revocation
+
+5. **`apps/bastion-ui/src/tests/unit/pages/user-detail-platform-admin.test.tsx`** — 10 tests covering:
+   - Section visibility based on `canManageTenants` permission
+   - Promote button shown for non-admin users
+   - Demote button and Platform Admin badge shown for admin users
+   - Promote/demote API calls on confirmation
+   - Toast notifications on success
+   - Self-promotion/demotion prevention
+   - Confirmation dialogs appear before actions
+
+### Validation
+- `pnpm --filter @bastion/bastion-ui typecheck` — passes
+- `pnpm --filter @bastion/bastion-ui build` — passes
+- `pnpm --filter @bastion/bastion-ui test` — **45 files, 377 tests, all passing**

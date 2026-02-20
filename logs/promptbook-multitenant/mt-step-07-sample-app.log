@@ -1,0 +1,28 @@
+All tasks complete. Here's the summary:
+
+## Handoff Note
+
+### Files Created
+- `apps/sample-app/src/stores/config-store.ts` — Zustand store with `persist` middleware (localStorage). Holds `tenantId`, `clientId`, `apiBaseUrl`, `isConfigured`. Falls back to `VITE_TENANT_ID` env var.
+- `apps/sample-app/src/pages/setup.tsx` — "Connect to Bastion" setup page with Tenant ID (required), Client ID, API Base URL fields. Save & Connect and Reset Configuration buttons.
+- `apps/sample-app/src/tests/unit/stores/config-store.test.ts` — 7 unit tests for the config store.
+- `apps/sample-app/src/tests/unit/pages/setup.test.tsx` — 9 unit tests for the setup page.
+
+### Files Modified
+- `apps/sample-app/src/lib/auth-client.ts` — Now reads `tenantId`/`apiBaseUrl` from config store. Lazy-creates and caches the `BastionClient`, invalidating when config changes. Added `resetAuthClient()` export.
+- `apps/sample-app/src/lib/api-client.ts` — Replaced static `VITE_TENANT_ID` references with dynamic `useConfigStore.getState().tenantId` reads (both in `buildHeaders` and `attemptRefresh`).
+- `apps/sample-app/src/app.tsx` — Added `/setup` route. Root (`*`) now redirects to `/setup` when `!isConfigured`, otherwise to `/dashboard`.
+- `apps/sample-app/src/components/layout.tsx` — Added tenant chip (blue pill badge) and "Reconfigure" link in nav bar.
+- `apps/sample-app/src/pages/dashboard.tsx` — Added "Connection Info" section showing Tenant ID, Client ID, and API Base URL.
+
+### Key Design Decisions
+- Config persists to **localStorage** (not sessionStorage) so it survives tab/window closes.
+- Auth state is cleared whenever config is saved or reset (prevents stale tokens for a different tenant).
+- `getAuthClient()` cache is invalidated when `tenantId` or `apiBaseUrl` change, ensuring the SDK client always matches current config.
+- The setup page uses HTML `required` attribute for native validation plus custom JS validation for the trimmed-empty case.
+
+### Validation Results
+- **typecheck**: 0 errors
+- **lint**: 0 warnings, 0 errors
+- **build**: success (364 KB JS, 13 KB CSS)
+- **test**: 45/45 passing (4 test files)

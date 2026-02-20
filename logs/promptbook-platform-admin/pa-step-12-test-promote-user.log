@@ -1,0 +1,31 @@
+## Test Case Complete - All Steps Passed
+
+### Summary of Results
+
+| Step | Description | Result |
+|------|-------------|--------|
+| 1 | Switch to "PA Test Org" tenant | PASS |
+| 2 | Create user pa-user@test.dev | PASS |
+| 3 | Verify user detail + platform admin section | PASS |
+| 4 | Promote to Platform Admin | PASS |
+| 5 | Sign out | PASS |
+| 6 | Sign in as promoted user | PASS |
+| 7 | Verify platform admin badge, overview, sidebar | PASS |
+| 8 | Verify cross-tenant "All Tenants" users view | PASS |
+| 9 | Verify tenants list with all 6 tenants | PASS |
+
+### Bugs Found & Fixed
+
+Two backend bugs were discovered and fixed during testing:
+
+**Bug 1: Platform admin cannot operate cross-tenant** (`apps/auth-server/src/routes/admin.ts`)
+- `checkPermission()` didn't bypass tenant-scoped permission checks for platform admins
+- **Fix:** Added OpenFGA check for `user:{id} admin system:platform` — if true, bypass tenant-scoped checks
+
+**Bug 2: `/users/me` returned wrong platform admin status** (`apps/auth-server/src/services/admin-service.ts`)
+- `getCurrentUserOp()` checked tenant-scoped admin role instead of OpenFGA platform admin tuple
+- **Fix:** Replaced `findRolesByUser` check with `checkIsPlatformAdminOp()` (OpenFGA check)
+
+**Bug 3: `/users/me/tenants` didn't return all tenants for platform admins** (`apps/auth-server/src/services/admin-service.ts`)
+- `getUserTenantsOp()` only returned tenants where user had OpenFGA `member` relation
+- **Fix:** Added platform admin check — if true, return all tenants via `listTenants()`

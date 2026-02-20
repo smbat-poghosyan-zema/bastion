@@ -1,0 +1,219 @@
+Read AGENTS.md. You are the Core Agent building the API layer, auth state, routing,
+and layout components for @bastion/bastion-ui.
+
+The auth-server API is at /api/v1/ with these endpoints:
+
+AUTH (public except logout):
+  POST /api/v1/auth/sign-in         body: { email, password }            → SignInResult (token OR mfa challenge)
+  POST /api/v1/auth/sign-up         body: { email, password, displayName } → TokenResponse
+  POST /api/v1/auth/refresh          body: { refreshToken }               → TokenResponse
+  POST /api/v1/auth/revoke           body: { token, tokenTypeHint? }      → { success }
+  POST /api/v1/auth/logout           body: { refreshToken? }              → { success } (requires Bearer)
+  POST /api/v1/auth/password-reset/request  body: { email }              → { message }
+  POST /api/v1/auth/password-reset/confirm  body: { token, newPassword } → { message }
+  POST /api/v1/auth/verify-email     body: { token }                     → { message }
+
+MFA:
+  GET  /api/v1/mfa/status            → { totpEnabled, backupCodesEnabled, backupCodesRemaining } (requires Bearer)
+  POST /api/v1/mfa/totp/enroll       body: { accountName }    → { secret, uri, enrollmentToken } (requires Bearer)
+  POST /api/v1/mfa/totp/verify       body: { enrollmentToken, code }     → { message } (requires Bearer)
+  DELETE /api/v1/mfa/totp            → { message } (requires Bearer)
+  POST /api/v1/mfa/backup-codes      → { codes: string[] } (requires Bearer)
+  POST /api/v1/mfa/verify            body: { mfaChallengeToken, method, code } → TokenResponse (public)
+
+SESSIONS (all require Bearer):
+  GET    /api/v1/sessions             → { sessions: Session[] }
+  GET    /api/v1/sessions/:sessionId  → { session: Session }
+  DELETE /api/v1/sessions/:sessionId  → { success }
+  DELETE /api/v1/sessions             → { destroyed: number }
+
+ADMIN (all require Bearer + x-tenant-id + OpenFGA permission):
+  POST   /api/v1/admin/users          body: AdminCreateUserRequest    → { data: User }
+  GET    /api/v1/admin/users           query: ?page=1&limit=20        → PaginatedResponse<User>
+  GET    /api/v1/admin/users/:id       → { data: User }
+  PATCH  /api/v1/admin/users/:id       body: AdminUpdateUserRequest   → { data: User }
+  DELETE /api/v1/admin/users/:id       → { success }
+  GET    /api/v1/admin/users/:id/roles → { data: Role[] }
+  POST   /api/v1/admin/tenants         body: AdminCreateTenantRequest → { data: Tenant }
+  GET    /api/v1/admin/tenants/:id     → { data: Tenant }
+  DELETE /api/v1/admin/tenants/:id     → { success }
+  POST   /api/v1/admin/clients         body: AdminCreateClientRequest → { data: ClientApp }
+  GET    /api/v1/admin/clients         → { data: ClientApp[] }
+  GET    /api/v1/admin/clients/:id     → { data: ClientApp }
+  DELETE /api/v1/admin/clients/:id     → { success }
+  POST   /api/v1/admin/roles           body: { name, description }    → { data: Role }
+  GET    /api/v1/admin/roles           → { data: Role[] }
+  GET    /api/v1/admin/roles/:id       → { data: Role }
+  DELETE /api/v1/admin/roles/:id       → { success }
+  POST   /api/v1/admin/roles/assign    body: { userId, roleId }       → { success }
+  POST   /api/v1/admin/roles/remove    body: { userId, roleId }       → { success }
+  POST   /api/v1/admin/permissions     body: { name, description, resource, action } → { data: Permission }
+
+All authenticated endpoints require: Authorization: Bearer <accessToken>
+All tenant-scoped endpoints require: x-tenant-id: <uuid>
+
+Types are importable from @bastion/auth-types:
+  signInRequestSchema, signUpRequestSchema, refreshTokenRequestSchema, revokeTokenRequestSchema,
+  logoutRequestSchema, adminCreateUserRequestSchema, adminUpdateUserRequestSchema,
+  adminCreateTenantRequestSchema, adminCreateClientRequestSchema, adminAssignRoleRequestSchema,
+  paginationSchema, signInResultSchema, tokenResponseSchema, userInfoResponseSchema,
+  errorResponseSchema, mfaVerifyRequestSchema, totpEnrollRequestSchema, totpVerifyEnrollRequestSchema,
+  totpEnrollResponseSchema, mfaStatusResponseSchema, backupCodesResponseSchema
+  + all inferred types (SignInRequest, TokenResponse, UserInfoResponse, ErrorResponse, etc.)
+
+BUILD THE FOLLOWING:
+
+1. src/config/env.ts:
+   - Read VITE_API_BASE_URL (default: empty string, so Vite proxy /api works)
+   - Read VITE_TENANT_ID (required for multi-tenant requests)
+   - Export a typed config object.
+
+2. src/lib/api-client.ts:
+   - Create a typed fetch wrapper with methods: get<T>, post<T>, patch<T>, del<T>.
+   - Automatically inject headers:
+     - "Content-Type: application/json"
+     - "x-tenant-id" from config
+     - "Authorization: Bearer <token>" from auth store (if available)
+   - On 401 response: attempt silent refresh via POST /api/v1/auth/refresh.
+     Use a deduplicated refresh promise (only one refresh at a time).
+     If refresh succeeds, retry the original request. If refresh fails, clear auth and redirect to /sign-in.
+   - signIn/signUp/refresh calls must NOT inject the Authorization header.
+   - Parse error responses into a typed ApiError class with code, message, statusCode, details.
+   - Export the apiClient instance.
+
+3. src/stores/auth-store.ts (Zustand):
+   interface AuthState {
+     accessToken: string | null;
+     refreshToken: string | null;
+     user: { sub: string; email: string; displayName: string; tenantId: string } | null;
+     isAuthenticated: boolean;
+     isLoading: boolean;
+     mfaPending: { mfaChallengeToken: string; availableMethods: string[] } | null;
+     // Actions
+     signIn(email: string, password: string): Promise<void>;
+     signUp(email: string, password: string, displayName: string): Promise<void>;
+     signOut(): Promise<void>;
+     refreshSession(): Promise<boolean>;
+     fetchUser(): Promise<void>;
+     setMfaPending(challenge: { mfaChallengeToken: string; availableMethods: string[] } | null): void;
+     completeMfa(mfaChallengeToken: string, method: string, code: string): Promise<void>;
+     clearAuth(): void;
+     initialize(): Promise<void>;
+   }
+
+   - signIn: POST /api/v1/auth/sign-in. If response has mfaRequired:true, set mfaPending. Else store tokens + fetchUser.
+   - signUp: POST /api/v1/auth/sign-up. Store tokens + fetchUser.
+   - signOut: POST /api/v1/auth/logout (if authenticated), then clearAuth.
+   - refreshSession: POST /api/v1/auth/refresh with stored refreshToken. Return true/false.
+   - fetchUser: auth-server does NOT have a /auth/userinfo endpoint. Decode the accessToken JWT
+     to extract sub, email, tenantId from claims. Use a simple base64 decode of the JWT payload
+     (do NOT import jose — just split('.')[1] and JSON.parse(atob(...))).
+   - initialize: on app load, if refreshToken exists in memory, try refreshSession.
+     Tokens are in memory only — lost on page reload. This is fine for now.
+   - completeMfa: POST /api/v1/mfa/verify, store returned tokens + fetchUser.
+
+4. src/hooks/use-auth.ts — simple wrapper: export function useAuth() { return useAuthStore(); }
+
+5. src/services/ — create typed API service files:
+   - auth-api.ts: signIn, signUp, refreshTokens, revokeToken, logout, requestPasswordReset, confirmPasswordReset, verifyEmail
+   - mfa-api.ts: getStatus, enrollTOTP, verifyTOTPEnrollment, disableTOTP, generateBackupCodes, verifyMFA
+   - users-api.ts: listUsers, getUser, createUser, updateUser, deleteUser, getUserRoles, assignRole, removeRole
+   - tenants-api.ts: createTenant, getTenant, deleteTenant
+   - clients-api.ts: listClients, getClient, createClient, deleteClient
+   - roles-api.ts: listRoles, getRole, createRole, deleteRole, createPermission
+   - sessions-api.ts: listSessions, getSession, revokeSession, revokeAllSessions
+
+   Each function uses apiClient and returns typed data. Do NOT use @bastion/auth-sdk directly.
+
+6. src/components/layout/auth-layout.tsx:
+   - Centered layout with a max-width card on a subtle gradient/pattern background.
+   - Shows Bastion logo/shield icon at top, renders children in a Card.
+   - Used for sign-in, sign-up, MFA, password reset pages.
+
+7. src/components/layout/admin-layout.tsx:
+   - Sidebar + topbar + main content area using Outlet.
+   - Sidebar collapsed state on mobile (Sheet).
+   - Responsive: sidebar collapses to hamburger menu on mobile.
+
+8. src/components/layout/sidebar.tsx:
+   - Navigation links with lucide-react icons:
+     - Dashboard (LayoutDashboard)
+     - Users (Users)
+     - Tenants (Building2)
+     - Clients (AppWindow)
+     - Roles (Shield)
+     - Sessions (MonitorSmartphone)
+     - Settings (Settings) — for MFA management
+   - Active state highlighting based on current route.
+   - Bastion logo/name at top. Collapse/expand toggle.
+
+9. src/components/layout/topbar.tsx:
+   - Breadcrumbs showing current route.
+   - Right side: theme toggle (Sun/Moon icon), user avatar + name dropdown, logout button.
+
+10. src/components/layout/protected-route.tsx:
+    - Reads auth store. If isLoading, show a centered spinner.
+    - If not isAuthenticated, Navigate to /sign-in.
+    - Otherwise render <Outlet />.
+
+11. src/components/shared/:
+    - data-table.tsx: Reusable table wrapper using shadcn Table component.
+      Props: columns (header + accessor + cell renderer), data, isLoading (skeleton rows),
+      pagination (page, totalPages, onPageChange), emptyMessage.
+    - page-header.tsx: Title + description + optional action button (e.g. "Create User").
+    - confirm-dialog.tsx: AlertDialog wrapper for destructive actions. Props: title, description, onConfirm, variant.
+    - loading-spinner.tsx: Simple SVG spinner component.
+    - empty-state.tsx: Icon + title + description for empty lists.
+    - theme-toggle.tsx: Toggle between light/dark using localStorage + document.documentElement.classList.
+    - error-boundary.tsx: React error boundary with fallback UI.
+
+12. src/app.tsx — React Router v7 with createBrowserRouter:
+    Routes:
+    /                                    → redirect to /admin/dashboard (if auth) or /sign-in
+    /sign-in                             → AuthLayout > SignInPage
+    /sign-up                             → AuthLayout > SignUpPage
+    /password-reset                      → AuthLayout > PasswordResetRequestPage
+    /password-reset/confirm              → AuthLayout > PasswordResetConfirmPage
+    /verify-email                        → AuthLayout > EmailVerifyPage
+    /mfa/challenge                       → AuthLayout > MfaChallengePage
+    /mfa/enroll                          → ProtectedRoute > AuthLayout > MfaEnrollPage
+    /admin                               → ProtectedRoute > AdminLayout
+      /admin/dashboard                   → DashboardPage
+      /admin/users                       → UsersListPage
+      /admin/users/new                   → UserCreatePage
+      /admin/users/:id                   → UserDetailPage
+      /admin/tenants                     → TenantsListPage
+      /admin/tenants/new                 → TenantCreatePage
+      /admin/tenants/:id                 → TenantDetailPage
+      /admin/clients                     → ClientsListPage
+      /admin/clients/new                 → ClientCreatePage
+      /admin/clients/:id                 → ClientDetailPage
+      /admin/roles                       → RolesListPage
+      /admin/roles/new                   → RoleCreatePage
+      /admin/roles/:id                   → RoleDetailPage
+      /admin/sessions                    → SessionsListPage
+      /admin/settings/mfa                → MfaSettingsPage
+    *                                    → 404 NotFoundPage
+
+    For pages that don't exist yet, create placeholder components that render the page title.
+    Wrap the RouterProvider in QueryClientProvider (TanStack Query) and a Toaster (sonner).
+
+13. src/main.tsx:
+    - Import globals.css.
+    - Render App with StrictMode.
+    - Call authStore.getState().initialize() before rendering (or use a loading state).
+
+14. Create tests:
+    - src/tests/unit/lib/api-client.test.ts: mock fetch, test header injection, test 401 refresh retry, test error parsing.
+    - src/tests/unit/stores/auth-store.test.ts: test signIn sets tokens, test MFA pending flow, test signOut clears state, test refreshSession.
+    - src/tests/unit/components/protected-route.test.tsx: test redirect when not authenticated, test render when authenticated.
+    - src/tests/mocks/handlers.ts: MSW handlers for auth endpoints.
+    - src/tests/mocks/server.ts: setupServer for MSW.
+
+After creating everything:
+  pnpm --filter @bastion/bastion-ui typecheck
+  pnpm --filter @bastion/bastion-ui lint
+  pnpm --filter @bastion/bastion-ui build
+  pnpm --filter @bastion/bastion-ui test
+
+Fix ALL issues until every command passes.

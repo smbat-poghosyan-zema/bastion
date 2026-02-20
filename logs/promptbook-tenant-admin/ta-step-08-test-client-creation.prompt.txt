@@ -1,0 +1,47 @@
+You are the QA Agent. Use your browser tool to test the Bastion UI.
+Base URL: http://localhost:5173
+
+Read AGENTS.md before starting.
+
+TEST CASE: As the tenant admin, create an OAuth client application and verify client details.
+
+PRECONDITION: Signed in as "Acme Admin" (acme@test.dev) from Step 6. Tenant is "Acme Corp".
+
+STEPS:
+1. Navigate to http://localhost:5173/admin/clients
+   → VERIFY: Clients list page loads
+   → VERIFY: May be empty (no clients yet for this new tenant)
+
+2. Click "Create Client" button
+   → VERIFY: Client creation form appears
+
+3. Fill in the form:
+   - Name: Acme Web App
+   - Type: SPA (or "Single Page Application" if shown as full text)
+   - Redirect URI: http://localhost:3000/callback
+   Click submit / create
+   → VERIFY: Success message or toast
+   → VERIFY: Client detail page shown OR redirected to clients list
+
+4. If on client detail, verify:
+   → VERIFY: Client name shows "Acme Web App"
+   → VERIFY: Client ID is displayed (a UUID)
+   → VERIFY: Type badge shows "SPA" or equivalent
+   → VERIFY: Redirect URI shows http://localhost:3000/callback
+
+5. Navigate to http://localhost:5173/admin/clients
+   → VERIFY: Clients list shows "Acme Web App"
+   → VERIFY: Type column shows "SPA"
+
+6. Click on "Acme Web App" in the list
+   → VERIFY: Client detail page loads with full configuration
+   → VERIFY: Client ID is a valid UUID (not placeholder)
+
+IF ANY STEP FAILS:
+1. Take a screenshot
+2. Check auth-server logs for client creation request/response
+3. Check if the admin route requires specific permission check
+4. Fix code, validate, restart if needed, re-test
+
+DONE WHEN: Client "Acme Web App" created, detail shows Client ID and type badge,
+client list shows the new client.

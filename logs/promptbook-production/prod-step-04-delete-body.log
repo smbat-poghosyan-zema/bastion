@@ -1,0 +1,7 @@
+Typecheck passes, lint has zero errors (the 3 warnings are pre-existing in unrelated UI component files).
+
+**Summary of the fix:**
+
+In `apps/bastion-ui/src/lib/api-client.ts:85-102`, the `buildHeaders` function was unconditionally setting `Content-Type: application/json` on every request. For DELETE requests with no body, this caused Fastify to attempt parsing an empty body as JSON, resulting in a 400 error.
+
+The fix: only set `Content-Type: application/json` when `options.body` is actually provided. Since `buildFetchInit` already only serializes the body when present (line 121-123), and all 7 `apiClient.del` call sites pass no body, DELETE requests will now be sent without a `Content-Type` header and without a body — which Fastify handles correctly.

@@ -1,0 +1,36 @@
+All done. Here's a summary of everything built:
+
+## Files Created
+
+**Form Components:**
+- `src/components/forms/sign-in-form.tsx` — Email + password with show/hide toggle, MFA redirect, error toasts
+- `src/components/forms/sign-up-form.tsx` — Display name, email, password + confirm with mismatch validation
+- `src/components/forms/password-reset-request-form.tsx` — Email field, always shows success (anti-enumeration)
+- `src/components/forms/password-reset-confirm-form.tsx` — Token from URL params, new password + confirm
+
+**Page Components:**
+- `src/pages/auth/sign-in.tsx` — Redirects if authenticated, Card with SignInForm
+- `src/pages/auth/sign-up.tsx` — Card with SignUpForm
+- `src/pages/auth/password-reset-request.tsx` — Card with PasswordResetRequestForm
+- `src/pages/auth/password-reset-confirm.tsx` — Card with PasswordResetConfirmForm
+- `src/pages/auth/email-verify.tsx` — Token verification on mount, loading/success/error states
+- `src/pages/not-found.tsx` — 404 page with "Go home" link
+
+**Tests:**
+- `src/tests/unit/components/sign-in-form.test.tsx` — 4 tests (render, validation, toggle, links)
+- `src/tests/integration/sign-in.test.tsx` — 6 tests (render, redirect, success, validation, MFA, error toast)
+- `src/tests/integration/sign-up.test.tsx` — 4 tests (render, success, password mismatch, link)
+
+## Files Modified
+- `src/app.tsx` — Updated imports to use real page components
+- `src/pages/placeholder.tsx` — Removed implemented placeholders
+- `src/components/layout/auth-layout.tsx` — Removed inner `CardContent` wrapper so pages can use `CardHeader` + `CardContent`
+- `src/tests/mocks/handlers.ts` — Added MSW handlers for password reset + email verify endpoints
+
+## Verification
+- **typecheck**: 0 errors
+- **lint**: 0 errors (3 pre-existing warnings from shadcn/ui files)
+- **build**: successful
+- **test**: 36/36 passing
+
+**Note:** Local Zod 3 schemas were used instead of importing from `@bastion/auth-types` due to a Zod 4 vs Zod 3 version mismatch between packages. The schemas mirror the auth-types definitions exactly.

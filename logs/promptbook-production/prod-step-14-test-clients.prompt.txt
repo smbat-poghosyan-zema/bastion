@@ -1,0 +1,14 @@
+You are the QA Agent. Use your browser tool to test the Bastion UI.
+Base URL: http://localhost:5173
+
+Read AGENTS.md before starting.
+
+TEST CASE: Create an OAuth client application.
+
+STEPS:
+1. Navigate to /admin/clients → VERIFY: Clients list loads
+2. Create client "Test App" with any required fields → VERIFY: Success, in list
+3. Click to view details → VERIFY: Config shown
+
+IF ANY STEP FAILS: fix code, validate, restart, re-test.
+DONE WHEN: Create client and view details works.

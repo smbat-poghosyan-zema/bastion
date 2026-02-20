@@ -1,0 +1,24 @@
+All tasks complete. Here's a summary of what was built:
+
+## Handoff Note
+
+### Files Created
+- **`apps/bastion-ui/src/stores/tenant-store.ts`** — Zustand store with `currentTenantId`, `currentTenant`, `availableTenants`, `isLoading`, `isPlatformAdmin`. Persists `currentTenantId` to `localStorage` under key `bastion-current-tenant`. Uses the callback pattern (`registerTenantCallback`) to provide the tenant ID to the API client without circular imports.
+- **`apps/bastion-ui/src/hooks/use-tenant.ts`** — Convenience hook wrapping `useTenantStore`.
+- **`apps/bastion-ui/src/tests/unit/stores/tenant-store.test.ts`** — 12 unit tests covering: initial state, fetchAvailableTenants (auto-select, persisted ID, fallback, loading state, persistence), setCurrentTenant (from list, persistence, fetch on miss), checkPlatformAdmin, and clear.
+
+### Files Modified
+- **`apps/bastion-ui/src/lib/api-client.ts`** — Added `registerTenantCallback` and `getTenantId` module-level callback. `buildHeaders()` now uses `getTenantId() ?? env.tenantId` for the `x-tenant-id` header. The `attemptRefresh()` function also uses the runtime tenant ID with env fallback.
+- **`apps/bastion-ui/src/stores/auth-store.ts`** — After `signIn`, `signUp`, `completeMfa`, and `refreshSession` success: calls `useTenantStore.getState().fetchAvailableTenants()`. In `clearAuth`: calls `useTenantStore.getState().clear()`.
+- **`apps/bastion-ui/src/components/layout/protected-route.tsx`** — Now checks `tenantLoading` in addition to `authLoading`, showing spinner while tenant context loads for authenticated users.
+- **`apps/bastion-ui/src/tests/mocks/handlers.ts`** — Added MSW handlers for `GET /admin/users/me`, `GET /admin/users/me/tenants`, and `GET /admin/tenants` (paginated list). Placed `me` handlers before the `:id` wildcard to prevent shadowing.
+- **`apps/bastion-ui/src/tests/unit/lib/api-client.test.ts`** — Added 2 tests for tenant header injection. Fixed pre-existing Content-Type test bug (was asserting Content-Type on GET requests).
+- **`apps/bastion-ui/src/tests/unit/pages/tenants-list.test.tsx`** — Updated to match the new data table rendering (now that the list endpoint handler exists).
+
+### Architecture Decisions
+- **Callback pattern** for tenant ID: Same pattern as auth callbacks — avoids circular imports between `tenant-store → api-client → tenant-store`.
+- **VITE_TENANT_ID as fallback**: Runtime tenant ID takes precedence; env var is used when the store hasn't been initialized yet.
+- **Fire-and-forget**: Tenant fetch after auth is called with `void` prefix (non-blocking) so it doesn't delay the auth flow.
+
+### New Environment Variables
+None — uses existing `VITE_TENANT_ID` as fallback.

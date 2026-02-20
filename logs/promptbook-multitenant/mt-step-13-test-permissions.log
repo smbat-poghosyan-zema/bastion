@@ -1,0 +1,32 @@
+All tests passed. Here's the full QA report:
+
+---
+
+## QA Test Report: Permission Isolation for Non-Platform-Admin
+
+**Test User:** `test@example.com` (Test User) — Roles: "Test", "editor" (NOT "admin")
+**Tenant:** Default (`19a1a4be-...`)
+**Date:** 2026-02-16
+
+### Test Results
+
+| # | Test Case | Expected | Actual | Status |
+|---|-----------|----------|--------|--------|
+| 1 | Sign in as non-admin | Dashboard loads | Dashboard loaded at `/admin/dashboard` | **PASS** |
+| 2 | Dashboard content | Shows stats, quick actions | Shows Total Users (2), Clients (4), Roles (4), Sessions, Quick Actions | **PASS** |
+| 3 | Sidebar — "Tenants" NOT visible | Tenants link hidden | Sidebar shows: Getting Started, Dashboard, Users, Clients, Roles, Sessions, Settings — no "Tenants" | **PASS** |
+| 4 | Topbar — No "Platform Admin" badge | No badge/crown icon | Topbar shows tenant name "Default" and user name "TU Test User" — no Platform Admin badge or crown icon | **PASS** |
+| 5 | Navigate to `/admin/tenants` | Access Denied page | Shows "Access Denied" with ShieldX icon, message "You do not have permission to access this page", and "Go Back" button | **PASS** |
+| 6 | Navigate to `/admin/users` | Users list visible | Users page loads with full user list, Create User button, and pagination | **PASS** |
+| 7 | Navigate to `/admin/clients` | Clients list visible | Client Applications page loads showing 4 clients with details | **PASS** |
+| 8 | Navigate to `/admin/roles` | Roles list visible | Roles page loads showing 4 roles (Test, admin, editor, tester) | **PASS** |
+
+### Permission Isolation Summary
+
+- **Non-platform-admin is blocked** from tenant management (`/admin/tenants`) via `PermissionRoute` guard
+- **Non-platform-admin CAN access** own-tenant resources: users, clients, roles, sessions, settings
+- The `canManageTenants` permission is gated on `isPlatformAdmin`, which requires a role with `name === 'admin'`
+- Sidebar correctly hides the "Tenants" link for non-admins
+- Topbar correctly omits the "Platform Admin" badge for non-admins
+
+**Verdict: ALL TESTS PASSED** — Permission isolation is working correctly.

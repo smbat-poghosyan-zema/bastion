@@ -1,0 +1,43 @@
+services:
+  postgres-test:
+    image: postgres:17-alpine
+    container_name: bastion-postgres-test
+    ports:
+      - '5433:5432'
+    environment:
+      POSTGRES_USER: bastion_test
+      POSTGRES_PASSWORD: bastion_test
+      POSTGRES_DB: bastion_test
+    tmpfs:
+      - /var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U bastion_test']
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  valkey-test:
+    image: valkey/valkey:8-alpine
+    container_name: bastion-valkey-test
+    ports:
+      - '6380:6379'
+    tmpfs:
+      - /data
+    healthcheck:
+      test: ['CMD', 'valkey-cli', 'ping']
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  openfga-test:
+    image: openfga/openfga:latest
+    container_name: bastion-openfga-test
+    ports:
+      - '8082:8080'
+    environment:
+      OPENFGA_DATASTORE_ENGINE: postgres
+      OPENFGA_DATASTORE_URI: postgresql://bastion_test:bastion_test@postgres-test:5432/bastion_test?sslmode=disable
+    command: run
+    depends_on:
+      postgres-test:
+        condition: service_healthy

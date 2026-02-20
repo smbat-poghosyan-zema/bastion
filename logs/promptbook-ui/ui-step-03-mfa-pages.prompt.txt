@@ -1,0 +1,83 @@
+Read AGENTS.md. You are the UI Agent building MFA pages for @bastion/bastion-ui.
+
+The auth store has mfaPending state and completeMfa action. MFA API service functions exist.
+MFA API endpoints:
+  GET  /api/v1/mfa/status            → { totpEnabled, backupCodesEnabled, backupCodesRemaining }
+  POST /api/v1/mfa/totp/enroll       → { secret, uri, enrollmentToken }
+  POST /api/v1/mfa/totp/verify       → { message }
+  DELETE /api/v1/mfa/totp            → { message }
+  POST /api/v1/mfa/backup-codes      → { codes: string[] }
+  POST /api/v1/mfa/verify            → TokenResponse (for completing sign-in MFA challenge)
+
+Zod schemas from @bastion/auth-types:
+  mfaVerifyRequestSchema: { mfaChallengeToken, method: 'totp'|'backup_code', code }
+  totpEnrollRequestSchema: { accountName }
+  totpVerifyEnrollRequestSchema: { enrollmentToken, code: /^\d{6}$/ }
+
+BUILD:
+
+1. src/components/forms/mfa-totp-form.tsx:
+   - 6-digit code input. Use a single text input with maxLength=6 and pattern=[0-9]*.
+   - Auto-submit when 6 digits entered (optional, with a submit button as fallback).
+   - Props: onSubmit(code: string), isLoading: boolean, error?: string.
+   - Large centered text input with letter-spacing for readability.
+
+2. src/components/forms/mfa-backup-code-form.tsx:
+   - Single text input for backup code (typically 8 chars).
+   - Props: onSubmit(code: string), isLoading: boolean, error?: string.
+
+3. src/pages/auth/mfa-challenge.tsx:
+   - Read mfaPending from auth store. If null, redirect to /sign-in.
+   - Show available methods as Tabs (TOTP tab, Backup Code tab).
+   - TOTP tab: render MfaTotpForm. On submit: call useAuth().completeMfa(token, 'totp', code).
+   - Backup tab: render MfaBackupCodeForm. On submit: call useAuth().completeMfa(token, 'backup_code', code).
+   - On success (isAuthenticated): navigate to /admin/dashboard.
+   - On error: show error message on the form.
+   - Card with title "Two-factor authentication", description "Enter your verification code".
+
+4. src/pages/auth/mfa-enroll.tsx (PROTECTED — user must be authenticated):
+   - Multi-step wizard:
+     Step 1: "Set up authenticator"
+       - Call enrollTOTP({ accountName: user.email }) on mount.
+       - Display QR code using qrcode.react's QRCodeSVG component with the uri value.
+       - Show secret as copyable text ("Can't scan? Enter this code manually: XXXX XXXX ...").
+       - "Next" button to go to step 2.
+     Step 2: "Verify setup"
+       - Render MfaTotpForm.
+       - On submit: call verifyTOTPEnrollment(enrollmentToken, code).
+       - On success: go to step 3.
+     Step 3: "Backup codes"
+       - Call generateBackupCodes() and display the codes in a grid.
+       - "Copy all codes" button that copies to clipboard.
+       - Warning: "Save these codes in a safe place. You won't be able to see them again."
+       - "Done" button → navigate to /admin/settings/mfa or /admin/dashboard.
+   - Progress indicator showing step 1/2/3.
+
+5. src/pages/admin/settings/mfa-settings.tsx (PROTECTED):
+   - Fetch MFA status on mount using TanStack Query + getStatus().
+   - If TOTP not enabled:
+     - Card with "Two-factor authentication is not enabled" + "Enable TOTP" button → navigate to /mfa/enroll.
+   - If TOTP enabled:
+     - Card showing "TOTP is enabled" with green badge.
+     - "Disable TOTP" button with ConfirmDialog ("Are you sure? This will make your account less secure.").
+     - On confirm: call disableTOTP(), refetch status.
+   - Backup codes section:
+     - Show "X backup codes remaining" if backupCodesEnabled.
+     - "Regenerate backup codes" button with warning that old codes are invalidated.
+     - On confirm: call generateBackupCodes(), show new codes.
+
+6. TESTS:
+   - src/tests/integration/mfa-challenge.test.tsx:
+     - Set up auth store with mfaPending. Render MfaChallengePage.
+     - Fill TOTP code, submit, verify completeMfa called, verify navigation.
+     - Test backup code tab.
+   - src/tests/unit/components/mfa-totp-form.test.tsx: validation, submit callback.
+   - src/tests/unit/pages/mfa-enroll.test.tsx: multi-step flow with MSW mocks.
+
+After creating everything:
+  pnpm --filter @bastion/bastion-ui typecheck
+  pnpm --filter @bastion/bastion-ui lint
+  pnpm --filter @bastion/bastion-ui build
+  pnpm --filter @bastion/bastion-ui test
+
+Fix ALL issues until every command passes.

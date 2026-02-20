@@ -1,0 +1,30 @@
+All tasks are complete. Here's the summary:
+
+## Handoff Note
+
+### Files Modified
+- **`apps/auth-server/src/services/admin-service.ts`** — Added `deleteAllSessionsByUser` and `revokeAllTokensByUser` imports from `@bastion/auth-db`. Added `AdminLogger` interface and optional `logger` to `AdminServiceDeps`. Modified `demotePlatformAdminOp` to revoke all sessions and refresh tokens after FGA tuple deletion (best-effort, wrapped in try/catch).
+- **`apps/auth-server/tests/unit/services/admin-service-platform-admin.test.ts`** — Added `deleteAllSessionsByUser` and `revokeAllTokensByUser` to the mock module. Updated the audit log test to expect `sessionsRevoked` and `tokensRevoked` in metadata.
+- **`apps/auth-server/tests/unit/services/admin-service.test.ts`** — Added `deleteAllSessionsByUser` and `revokeAllTokensByUser` to the mock module (required since the source now imports them).
+- **`apps/auth-server/tests/unit/services/admin-service-platform.test.ts`** — Same mock addition.
+
+### Files Created
+- **`apps/auth-server/tests/unit/services/admin-service-demote-sessions.test.ts`** — 9 tests covering:
+  - `deleteAllSessionsByUser` called with correct userId
+  - `revokeAllTokensByUser` called with correct userId and `'admin'` reason
+  - Demotion succeeds even if session revocation fails
+  - Demotion succeeds even if token revocation fails
+  - Audit log includes `sessionsRevoked` and `tokensRevoked` counts
+  - Revocation happens AFTER FGA tuple deletion (order test)
+  - Failure logged as warning without rollback
+  - Successful revocation counts logged via `logger.info`
+  - Zero counts in audit log when revocation fails
+
+### Design Decisions
+- **Optional logger**: `AdminServiceDeps.logger` is optional with a no-op fallback, so the existing call site in `server.ts` doesn't need modification. A real Pino logger can be injected when ready.
+- **Best-effort revocation**: Session/token revocation is wrapped in try/catch — if the DB is unavailable, the FGA demotion still succeeds and the audit log records zero revocation counts.
+- **Order**: FGA tuple deletion → session revocation → token revocation → audit log.
+
+### Known Gaps
+- The pre-existing test `getCurrentUser > should return the user when found` in `admin-service.test.ts` was already failing (unrelated to this change — `findRolesByUser` not mocked).
+- No logger is injected in `server.ts` yet — the no-op fallback handles this gracefully.

@@ -1,0 +1,36 @@
+All tasks complete. Here's a summary of the changes made:
+
+## Summary
+
+### Files Created (6 new files)
+- **`apps/bastion-ui/src/pages/admin/getting-started/copy-utils.ts`** — Shared `copyToClipboard` utility with try/catch fallback for older browsers
+- **`apps/bastion-ui/src/pages/admin/getting-started/step-navigation.tsx`** — Reusable Back/Next button component
+- **`apps/bastion-ui/src/pages/admin/getting-started/step-create-client.tsx`** — Step 1: Create/select client
+- **`apps/bastion-ui/src/pages/admin/getting-started/step-credentials.tsx`** — Step 2: Credentials with real values and missing-value warnings
+- **`apps/bastion-ui/src/pages/admin/getting-started/step-install-sdk.tsx`** — Step 3: SDK install commands with Copy buttons
+- **`apps/bastion-ui/src/pages/admin/getting-started/step-add-auth.tsx`** — Step 4: Code snippets with Copy buttons and interpolated IDs
+- **`apps/bastion-ui/src/pages/admin/getting-started/step-test-checklist.tsx`** — Step 5: Checklist with "View your users", "View sessions" links
+
+### Files Modified (3 files)
+- **`apps/bastion-ui/src/pages/admin/getting-started.tsx`** — Refactored from 709 lines to ~155 lines (orchestration only), using extracted step components. Fixed credential values to be `null` instead of placeholder strings.
+- **`apps/bastion-ui/src/pages/admin/dashboard.tsx`** — Replaced small "Getting Started" card with a full-width **Welcome Banner** (`data-testid="welcome-banner"`) featuring gradient styling, "Welcome to Bastion!" title, "Start Setup" CTA, and "Or explore the dashboard" secondary link.
+- **`apps/bastion-ui/src/tests/unit/pages/dashboard.test.tsx`** — Updated test to reference `welcome-banner` instead of `getting-started-card`.
+
+### Test Files Created/Updated (3 files)
+- **`apps/bastion-ui/src/tests/unit/pages/getting-started.test.tsx`** — Updated for refactored component (added sessions route, updated link assertions)
+- **`apps/bastion-ui/src/tests/unit/pages/getting-started-polish.test.tsx`** — 10 new tests covering: creation form vs client list, real tenant/client IDs, missing-value warnings, clipboard copy, code snippet interpolation, and full back/next navigation across all 5 steps
+- **`apps/bastion-ui/src/tests/unit/pages/dashboard-welcome.test.tsx`** — 5 tests covering: welcome banner rendering for zero-client tenants, Start Setup link, explore link, banner hidden when clients exist, stat cards still visible
+
+### Key Polish Changes
+1. **Copy-to-clipboard** now has try/catch with textarea fallback
+2. **Step 2** shows "Value not available — go back to Step 1" warning when credentials are missing (instead of placeholder UUIDs)
+3. **Step 4** code snippets now have Copy buttons with `data-testid="copy-snippet-{framework}"`
+4. **Step 5** now has "View your users" → `/admin/users` and "View sessions" → `/admin/sessions` links
+5. **Dashboard** shows a gradient welcome banner for new tenants with zero clients
+6. **File size compliance** — main page is now ~155 lines; each step component is under 130 lines
+
+### Validation Results
+- `pnpm typecheck` — 0 errors
+- `pnpm lint` — 0 errors (3 pre-existing warnings in shadcn/ui)
+- `pnpm build` — successful
+- `pnpm test` — 49 test files, 408 tests, all passing

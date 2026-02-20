@@ -1,0 +1,36 @@
+All done. Here's the summary:
+
+## Handoff Note
+
+### Files Modified
+
+| File | Change |
+|------|--------|
+| `packages/auth-types/src/api/admin-requests.ts` | Added `adminUpdateTenantRequestSchema` + `AdminUpdateTenantRequest` type |
+| `packages/auth-types/src/api/index.ts` | Barrel export for new schema + type |
+| `packages/auth-types/src/index.ts` | Barrel export for new schema + type |
+| `apps/auth-server/src/services/admin-service.ts` | Added `updateTenant`, `getCurrentUser`, `getUserTenants` to interface + implementation |
+| `apps/auth-server/src/routes/admin.ts` | Added `GET /users/me`, `GET /users/me/tenants`, `PATCH /tenants/:id` routes + `extractUser` helper |
+| `apps/auth-server/tests/unit/routes/admin.test.ts` | 11 new tests for the 3 new routes |
+| `apps/auth-server/tests/unit/services/admin-service.test.ts` | 13 new tests for `updateTenant`, `getCurrentUser`, `getUserTenants` |
+
+### New Endpoints
+
+| Method | Path | Auth | Permission | Purpose |
+|--------|------|------|------------|---------|
+| `GET` | `/api/v1/admin/users/me` | JWT only | None | Returns current authenticated user |
+| `GET` | `/api/v1/admin/users/me/tenants` | JWT only | None | Returns tenants user is member of (via OpenFGA, fallback to primary) |
+| `PATCH` | `/api/v1/admin/tenants/:id` | JWT + tenant | `can_manage_tenants` on `system:platform` | Updates tenant name/plan/settings |
+
+### Key Design Decisions
+- **"me" routes registered before `/users/:id`** to avoid Fastify treating `"me"` as a `:id` param
+- **"me" routes use `extractUser` (not `extractContext`)** so they don't require `x-tenant-id` header
+- **`getUserTenants` falls back to primary tenant** when OpenFGA is unavailable — graceful degradation
+- **Pre-existing lint error** in `server.ts:149` (`no-console`) is unrelated to these changes
+
+### Validation Results
+- `pnpm --filter @bastion/auth-types typecheck` — pass
+- `pnpm --filter @bastion/auth-types test` — 224 tests pass
+- `pnpm --filter @bastion/auth-server typecheck` — pass
+- `pnpm --filter @bastion/auth-server test` — 477 tests pass (including 24 new)
+- `pnpm lint` — only pre-existing `no-console` error in `server.ts`

@@ -1,0 +1,41 @@
+All validation passes. Here's the summary:
+
+## Handoff Note
+
+### Files Created
+- **`packages/auth-db/src/queries/platform-queries.ts`** — 7 cross-tenant Drizzle queries:
+  - `countAllUsers`, `countAllClients`, `countAllRoles`, `countAllSessions` (active only), `countAllTenants`
+  - `listAllUsers` (LEFT JOIN with tenants, paginated, returns total count)
+  - `listAllClients` (LEFT JOIN with tenants, paginated, returns total count)
+- **`packages/auth-db/tests/unit/platform-queries.test.ts`** — 10 unit tests for DB queries
+- **`apps/auth-server/tests/unit/services/admin-service-platform.test.ts`** — 7 unit tests for service layer
+- **`apps/auth-server/tests/unit/routes/admin-platform-endpoints.test.ts`** — 13 unit tests for routes
+
+### Files Modified
+- **`packages/auth-db/src/queries/index.ts`** — Added barrel exports for all 7 platform queries
+- **`packages/auth-db/src/index.ts`** — Added package-level exports for all 7 platform queries
+- **`apps/auth-server/src/services/admin-service.ts`** — Added 3 interface methods + 3 implementations:
+  - `getPlatformStats()` — calls all 5 count queries in parallel via `Promise.all`
+  - `listPlatformUsers(page, limit)` — sanitized users with tenantName/tenantSlug + pagination
+  - `listPlatformClients(page, limit)` — sanitized clients (secret omitted) with tenantName/tenantSlug + pagination
+- **`apps/auth-server/src/routes/admin.ts`** — Added 3 platform admin routes:
+  - `GET /api/v1/admin/platform/stats` — requires `can_manage_tenants` on `system:platform`
+  - `GET /api/v1/admin/platform/users?page=1&limit=20` — requires `can_manage_tenants` on `system:platform`
+  - `GET /api/v1/admin/platform/clients?page=1&limit=20` — requires `can_manage_tenants` on `system:platform`
+
+### Design Decisions
+- Platform endpoints use `extractUser` (not `extractContext`) — no tenant header required since these are cross-tenant
+- All 3 endpoints check `can_manage_tenants` on `system:platform` (consistent with existing tenant management permissions)
+- LEFT JOIN used for tenant metadata to handle orphaned records (users/clients whose tenant was deleted)
+- `listAllUsers`/`listAllClients` run the data query and count query in parallel via `Promise.all` for performance
+- Client secret is stripped by the existing `sanitizeClient` function (SECURITY)
+
+### Validation Results
+- `pnpm typecheck` — **0 errors** (19 tasks successful)
+- `pnpm --filter @bastion/auth-db test` — **105 tests passed** (10 new)
+- New auth-server tests — **20 tests passed** (all new)
+- Existing admin route tests — **54 tests still passing**
+- Pre-existing failure in `admin-service.test.ts > getCurrentUser` (missing `findRolesByUser` mock) — not caused by this change
+
+### Known Gaps
+- The 1 pre-existing test failure in `admin-service.test.ts` (`getCurrentUser` test) needs a `findRolesByUser` mock setup — tracked as existing tech debt, not introduced by this work

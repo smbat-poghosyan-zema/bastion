@@ -1,0 +1,38 @@
+All done. Here's the summary:
+
+## Completed
+
+**Deleted:**
+- `apps/admin-api/` — removed entirely (unused stub, admin routes live in auth-server)
+
+**Created `apps/bastion-ui/`** with full project scaffold:
+
+**Config files:**
+- `package.json` — `@bastion/bastion-ui`, all specified deps (React 19, Radix UI, TanStack Query, Zustand, etc.)
+- `tsconfig.json` — extends base, overridden for Vite (Bundler moduleResolution, react-jsx, path aliases)
+- `tsconfig.node.json` — for Vite/Vitest config files
+- `vite.config.ts` — React plugin + Tailwind v4 plugin, `@` alias, API proxy to `:3000`
+- `vitest.config.ts` — jsdom, setup file, v8 coverage with thresholds
+- `.eslintrc.cjs` — extends root config, adds react-hooks + react-refresh plugins
+- `components.json` — shadcn/ui config (new-york style, zinc base)
+- `index.html` — Vite entry
+
+**Source files:**
+- `src/main.tsx`, `src/app.tsx`, `src/globals.css` (Tailwind v4 + shadcn CSS vars), `src/vite-env.d.ts`
+- `src/lib/utils.ts` — `cn()` utility
+
+**18 shadcn/ui components** in `src/components/ui/`:
+- button, input, label, card, badge, separator, skeleton, table
+- dialog, alert-dialog, dropdown-menu, select, popover, tooltip
+- checkbox, switch, tabs, avatar, sheet, form
+
+**Tests & docs:**
+- `src/tests/setup.ts`, `src/tests/unit/app.test.tsx`
+- `public/favicon.svg` (shield icon)
+- `README.md`
+
+**Verification — all pass:**
+- `typecheck` — 0 errors
+- `lint` — 0 errors (3 expected warnings)
+- `build` — successful (194KB JS + 26KB CSS)
+- `test` — 1/1 passed

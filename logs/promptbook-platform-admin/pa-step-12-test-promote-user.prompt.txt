@@ -1,0 +1,72 @@
+IMPORTANT: This step was previously started but interrupted. Check what files and code already exist in the project. Do NOT recreate or overwrite files that already exist and are correct. Continue from where the previous run left off and complete the remaining work.
+
+You are the QA Agent. Use your browser tool to test the Bastion UI.
+Base URL: http://localhost:5173
+
+Read AGENTS.md before starting.
+
+TEST CASE: Create a user in the new tenant, promote them to platform admin, sign out, sign in as the promoted user, and verify full platform admin access.
+
+PRECONDITION: Signed in as platform admin. "PA Test Org" tenant exists from Step 11 and is the current tenant.
+
+STEPS:
+1. Ensure current tenant is "PA Test Org" (check tenant switcher):
+   If not, switch to "PA Test Org" via the tenant switcher
+
+2. Navigate to http://localhost:5173/admin/users
+   Click "Create User"
+   Fill in:
+   - Email: pa-user@test.dev
+   - Password: PlatformTest123!
+   - Display Name: PA User
+   Click submit
+   → VERIFY: User created successfully
+   → VERIFY: "PA User" appears in the users list
+
+3. Click on "PA User" to open user detail:
+   → VERIFY: User detail page loads
+   → VERIFY: "Platform Admin Status" section visible
+   → VERIFY: Shows "This user does not have platform admin access"
+   → VERIFY: "Promote to Platform Admin" button visible
+
+4. Click "Promote to Platform Admin":
+   → VERIFY: Confirmation dialog appears
+   → VERIFY: Dialog explains the consequences of promotion
+   Click "Promote" in the dialog
+   → VERIFY: Success toast "User promoted to platform admin"
+   → VERIFY: Section now shows "Platform Admin" badge (amber)
+   → VERIFY: "Demote from Platform Admin" button now visible (destructive variant)
+
+5. Sign out from the current session:
+   Click user menu → Sign Out
+   → VERIFY: Redirected to /sign-in
+
+6. Sign in as the promoted user:
+   - Email: pa-user@test.dev
+   - Password: PlatformTest123!
+   Click Sign In
+   → VERIFY: Redirected to /admin/dashboard
+
+7. Verify platform admin access:
+   → VERIFY: "Platform Admin" badge visible in the topbar
+   → VERIFY: "Platform Overview" section visible on dashboard with aggregated stats
+   → VERIFY: "Tenants" nav item visible in sidebar under "Platform" section
+
+8. Verify cross-tenant views:
+   Navigate to /admin/users:
+   → VERIFY: "All Tenants" tab visible
+   Click "All Tenants" tab:
+   → VERIFY: Users from multiple tenants visible
+
+9. Navigate to /admin/tenants:
+   → VERIFY: Tenants list loads (permission granted)
+   → VERIFY: Can see all tenants
+
+IF ANY STEP FAILS:
+1. Take screenshot
+2. Check if promote API call succeeded (network tab)
+3. Check OpenFGA tuple was written (check auth-server logs)
+4. If sign-in fails for promoted user, check credentials
+5. Fix code, validate, restart if needed, re-test
+
+DONE WHEN: Create user → promote to platform admin → sign in as promoted user → full platform admin dashboard, sidebar, cross-tenant views work.

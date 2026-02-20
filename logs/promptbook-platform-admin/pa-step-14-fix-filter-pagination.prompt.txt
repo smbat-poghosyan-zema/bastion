@@ -1,0 +1,92 @@
+Read AGENTS.md fully. You are the UI Agent fixing a P3 pagination bug in the cross-tenant "All Tenants" tabs.
+
+BUG DESCRIPTION:
+In both the users and clients "All Tenants" tabs, pagination metadata (page number, total pages)
+comes directly from the server response, but the tenant filter is applied client-side. When a user
+filters by a specific tenant, the table may show fewer rows but the pagination still shows the
+unfiltered page count. For example, filtering to 2 users still shows "Page 1 of 3" because the
+server returned 3 pages of unfiltered data. Clicking to page 2 shows "No users found."
+
+Additionally, when the tenant filter changes, the page number is not reset to 1, so users can
+end up on an out-of-range page.
+
+REFERENCE FILES (read ALL of these first):
+- apps/bastion-ui/src/pages/admin/users/all-tenants-users-tab.tsx — the "All Tenants" users tab
+- apps/bastion-ui/src/pages/admin/clients/all-tenants-clients-tab.tsx — the "All Tenants" clients tab
+- apps/bastion-ui/src/components/shared/data-table.tsx — DataTable component with pagination interface
+- apps/bastion-ui/src/tests/unit/pages/users-list-platform.test.tsx — existing users platform tests
+- apps/bastion-ui/src/tests/unit/pages/clients-list-platform.test.tsx — existing clients platform tests
+- apps/bastion-ui/src/tests/mocks/handlers.ts — MSW handlers for platform endpoints
+
+FIX:
+
+1. MODIFY apps/bastion-ui/src/pages/admin/users/all-tenants-users-tab.tsx:
+   a. When tenantFilter !== 'all', compute pagination from the filtered data:
+      - const pageSize = 20;
+      - const filteredTotal = filteredUsers.length;
+      - const computedTotalPages = Math.max(1, Math.ceil(filteredTotal / pageSize));
+      - Pass computedTotalPages to DataTable instead of data.pagination.totalPages
+      - Also clamp the current page: if page > computedTotalPages, reset to 1
+   b. When tenantFilter === 'all', use the server pagination as-is (current behavior)
+   c. Reset page to 1 when tenant filter changes:
+      - Update the onValueChange handler for the Select component:
+        onValueChange={(value) => { setTenantFilter(value); setPage(1); }}
+   d. Slice filteredUsers for the current page when filtering client-side:
+      - When tenantFilter !== 'all':
+        const paginatedUsers = filteredUsers.slice((page - 1) * pageSize, page * pageSize);
+        Pass paginatedUsers to DataTable instead of filteredUsers
+      - When tenantFilter === 'all':
+        Pass filteredUsers as-is (server already paginated)
+   e. Update the pagination prop passed to DataTable:
+      - When tenantFilter !== 'all':
+        pagination: { page, totalPages: computedTotalPages, onPageChange: setPage }
+      - When tenantFilter === 'all':
+        Use data.pagination as currently done
+
+2. MODIFY apps/bastion-ui/src/pages/admin/clients/all-tenants-clients-tab.tsx:
+   Apply the exact same fix pattern as the users tab:
+   a. Compute pagination from filtered data when filter is active
+   b. Reset page to 1 on filter change
+   c. Slice filteredClients for client-side pagination
+   d. Pass computed pagination to DataTable
+
+3. ADD/UPDATE tests:
+   File: apps/bastion-ui/src/tests/unit/pages/users-list-platform.test.tsx
+   Add these test cases:
+   - Test: "should reset page to 1 when tenant filter changes"
+     Setup: isPlatformAdmin=true, switch to All Tenants tab
+     Action: somehow change page (if possible), then change tenant filter
+     Assert: verify the page resets (the displayed data corresponds to page 1)
+   - Test: "should show correct pagination when filtering by tenant"
+     Setup: isPlatformAdmin=true, mock platform users endpoint to return multiple pages
+     Action: switch to All Tenants tab, apply tenant filter
+     Assert: pagination reflects filtered count, not server total
+
+   File: apps/bastion-ui/src/tests/unit/pages/clients-list-platform.test.tsx
+   Add matching test cases for the clients tab.
+
+   Update MSW handlers if needed:
+   - To test pagination properly, consider updating the platform users handler to return
+     more users (e.g., 25 users across 2 tenants) so that filtering by one tenant
+     produces fewer pages than the unfiltered view.
+
+CONSTRAINTS:
+- Keep the fix minimal — only change pagination logic, don't refactor other parts
+- pageSize should be 20 (matching the existing limit parameter)
+- When tenantFilter === 'all', behavior must remain identical to current (server pagination)
+- When filtering client-side, pagination must reflect the filtered data count
+- Page must reset to 1 on filter change to prevent showing empty pages
+- Follow existing code patterns and import styles
+- Keep files under 300 lines
+
+VALIDATION:
+pnpm --filter @bastion/bastion-ui typecheck && pnpm --filter @bastion/bastion-ui build && pnpm --filter @bastion/bastion-ui test
+
+DONE WHEN:
+- Tenant filter pagination shows correct page count based on filtered data
+- Page resets to 1 when tenant filter changes
+- Client-side filtered data is correctly paginated (sliced per page)
+- Server pagination still works correctly when "All Tenants" filter is selected
+- All existing tests still pass
+- New tests cover the pagination fix
+- Both users and clients tabs are fixed

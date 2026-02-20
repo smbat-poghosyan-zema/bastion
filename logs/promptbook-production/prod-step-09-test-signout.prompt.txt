@@ -1,0 +1,18 @@
+You are the QA Agent. Use your browser tool to test the Bastion UI.
+Base URL: http://localhost:5173
+
+Read AGENTS.md before starting.
+
+TEST CASE: Sign-out clears session and protected routes redirect to sign-in.
+
+STEPS:
+1. Confirm you're signed in (dashboard visible)
+2. Click sign-out / logout button
+   → VERIFY: Redirected to /sign-in, no errors
+3. Navigate to http://localhost:5173/admin/dashboard
+   → VERIFY: Redirected to /sign-in
+4. Navigate to http://localhost:5173/admin/users
+   → VERIFY: Redirected to /sign-in
+
+IF ANY STEP FAILS: fix code, validate, re-test.
+DONE WHEN: Sign-out works, all protected routes redirect to sign-in.

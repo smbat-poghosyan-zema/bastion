@@ -1,0 +1,17 @@
+You are the QA Agent. Use your browser tool to test the Bastion UI.
+Base URL: http://localhost:5173
+
+Read AGENTS.md before starting.
+
+TEST CASE: Create a new user via the admin panel.
+
+PRECONDITION: Signed in as admin.
+
+STEPS:
+1. Navigate to http://localhost:5173/admin/users → VERIFY: Users list loads
+2. Click "Create User" or similar button → VERIFY: Form appears
+3. Fill: Email=newuser@bastion.dev, Password=NewUser123!Pass, any other required fields
+   Click submit → VERIFY: Success, user in list
+
+IF ANY STEP FAILS: check server logs, fix code, validate, restart if needed, re-test.
+DONE WHEN: Admin can create user and see them in list.

@@ -1,0 +1,32 @@
+## Handoff Note
+
+### Summary of Changes
+
+**Files modified:**
+
+1. **`apps/auth-server/tests/unit/services/admin-service.test.ts`** — Added `findRolesByUser.mockResolvedValue([])` to the `getCurrentUser` test. The `getCurrentUser` function now calls `findRolesByUser` to determine platform admin status, but the test mock was not providing a return value, causing a `Cannot read properties of undefined (reading 'some')` error.
+
+2. **`apps/bastion-ui/src/pages/admin/clients/clients-list.tsx`** — Fixed import order to comply with ESLint `import/order` rule. Sibling imports (`./all-tenants-clients-tab`) must come before type imports.
+
+3. **`apps/bastion-ui/src/pages/admin/users/users-list.tsx`** — Same import order fix as above for `./all-tenants-users-tab`.
+
+4. **`apps/bastion-ui/src/tests/unit/pages/users-list-platform.test.tsx`** — Removed unused `within` import to fix ESLint `no-unused-vars` error.
+
+5. **`packages/auth-db/tests/unit/queries.test.ts`** — Added tests for `listTenants` and `countUsersByTenant` (both were untested), including fallback branch coverage for empty result sets.
+
+6. **`packages/auth-db/tests/unit/platform-queries.test.ts`** — Added tests for `?? 0` fallback branches in `countAllSessions`, `countAllTenants`, `countAllClients`, `countAllRoles`, `listAllUsers.total`, and `listAllClients.total` when queries return empty rows. This raised auth-db branch coverage from **90.78% to 98.83%** (threshold: 93%).
+
+### Validation Results
+- All tests pass (24/24 turbo tasks)
+- Zero TypeScript errors (19/19 turbo tasks)
+- Zero lint errors (3 pre-existing warnings in UI component files)
+- All apps build successfully (12/12 turbo tasks)
+- auth-db coverage: 100% statements, 98.83% branches, 100% functions, 100% lines
+
+### MSW Handlers Verified
+All required platform admin endpoints are present in `apps/bastion-ui/src/tests/mocks/handlers.ts`:
+- `GET /api/v1/admin/platform/stats`
+- `GET /api/v1/admin/platform/users`
+- `GET /api/v1/admin/platform/clients`
+- `POST /api/v1/admin/users/:id/promote-platform-admin`
+- `POST /api/v1/admin/users/:id/demote-platform-admin`

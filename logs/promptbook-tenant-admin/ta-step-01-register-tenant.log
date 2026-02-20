@@ -1,0 +1,35 @@
+All tasks are complete. Here's the summary:
+
+---
+
+## Handoff Note
+
+### Files Created
+- `apps/auth-server/tests/unit/routes/register-tenant.test.ts` — 11 route-level tests
+- `apps/auth-server/tests/unit/services/auth-service-register-tenant.test.ts` — 25 tests (service logic + slugify + generateUniqueSlug)
+
+### Files Modified
+- `packages/auth-types/src/api/admin-requests.ts` — Added `registerTenantRequestSchema` + `RegisterTenantRequest` type
+- `packages/auth-types/src/api/index.ts` — Barrel export for new schema/type
+- `packages/auth-types/src/index.ts` — Top-level barrel export
+- `apps/auth-server/src/services/auth-service.ts` — Added:
+  - `slugify()` and `generateUniqueSlug()` exported helpers
+  - `registerTenant` to `AuthService` interface
+  - `registerTenantOp` implementation inside `createAuthService`
+  - New imports: `insertTenant`, `findTenantBySlug`, `ValidationError`
+- `apps/auth-server/src/routes/auth.ts` — Added `POST /api/v1/auth/register-tenant` route (public, no auth, no tenant header)
+- 10 existing test files — Updated `createMockAuthService()` to include `registerTenant` mock (required by interface change)
+
+### Verification Results
+- **Typecheck**: `pnpm --filter @bastion/auth-types typecheck` — pass
+- **Typecheck**: `pnpm --filter @bastion/auth-server typecheck` — pass
+- **Tests**: All 36 new tests pass (25 service + 11 route)
+- **Tests**: All existing auth-service + auth-route tests still pass (37 + 17 = 54)
+- **Lint**: `@bastion/auth-types` and `@bastion/auth-server` both pass with zero errors/warnings
+- **Pre-existing failures**: 9 tests in admin-service/admin-routes/integration tests fail due to pre-existing mock issues (unrelated to this change)
+
+### Design Decisions
+- **ValidationError** used instead of ConflictError for slug/email collisions (follows the `ValidationError(message, details[], code)` pattern)
+- **No `status` column** on tenants table — removed from `insertTenant` call (the schema only has `id, name, slug, plan, settings, createdAt, updatedAt`)
+- **OpenFGA tuples** are best-effort (wrapped in try/catch) — writes `admin` + `member` on `tenant:{id}`, never `system:platform`
+- **Slug generation** uses sequential suffixes (`-2`, `-3`, ..., `-11`) then falls back to random 4-char hex suffix

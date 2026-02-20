@@ -1,0 +1,28 @@
+## Handoff Note
+
+### Files Created
+- `apps/auth-server/tests/unit/routes/admin-tenant-isolation.test.ts` — **28 tests**, all passing
+
+### Test Coverage Summary
+
+| Category | Tests | Status |
+|---|---|---|
+| Tenant admin CAN manage own tenant (users, clients, roles) | 8 | All pass |
+| Tenant admin CANNOT access cross-tenant resources | 8 | All pass |
+| Cross-tenant user detail returns 404 (not 403) | 1 | Pass |
+| Tenant admin CANNOT perform platform operations | 7 | All pass |
+| Privilege escalation prevention (register-tenant) | 1 | Pass |
+| Symmetric isolation (Bob → Tenant A) | 3 | All pass |
+
+### Key Design Decisions
+
+1. **`createTenantAdminAuthzClient()`** — A mock factory that simulates realistic tenant admin permissions by dynamically returning `true`/`false` from `check()` based on the user/tenant/relation. This properly models the `checkPermission` logic in `admin.ts` which first checks `system:platform` admin status before checking tenant-scoped permissions.
+
+2. **`buildAppForUser()`** — A helper that creates an isolated Fastify instance per user+tenant context, with `registerErrorHandler` so 403/404 error codes are properly serialized.
+
+3. **Cross-tenant user detail** returns **404** (not 403) to prevent information leakage about user existence across tenants, matching the service's actual behavior (`getUser` throws `NotFoundError` when `tenantId` doesn't match).
+
+4. **Privilege escalation test** verifies that `writeTuple` is called for `tenant:` admin + member but **never** for `system:platform`, matching the actual `registerTenantOp` implementation.
+
+### Pre-existing Failures (Not Introduced by This Work)
+- 9 tests across 4 other files fail due to missing `listTenants` mock in `admin-service.test.ts` and stale `check()` call expectations in tests that don't account for the platform admin bypass check in `checkPermission`.

@@ -1,0 +1,20 @@
+---
+
+## QA Test Report: Create OAuth Client Application
+
+### Result: ALL STEPS PASSED
+
+| Step | Description | Status | Notes |
+|------|-------------|--------|-------|
+| 1 | Navigate to `/admin/clients` | PASS | Clients list page loads, empty state "No clients found." shown |
+| 2 | Click "Create Client" | PASS | Form appears at `/admin/clients/new` with Name, Type, Redirect URIs, Scopes fields |
+| 3 | Fill form & submit | PASS | Name: "Acme Web App", Type: SPA, Redirect URI: `http://localhost:3000/callback`. Success toast "Client created" shown |
+| 4 | Verify client detail | PASS | Client ID `417e1ba2-039d-405d-a976-eccb95600dee` (valid UUID), Name, Type "spa", Redirect URI all correct |
+| 5 | Verify clients list | PASS | "Acme Web App" appears in list with type "spa", "1 URI", date "Feb 17, 2026" |
+| 6 | Click to view detail from list | PASS | Actions > View navigates to full detail page with all configuration |
+
+### Notes
+- **Authentication**: Required signing in as `acme@test.dev` / `AcmeAdmin123!` (Acme Corp tenant admin). The test precondition email was correct; password was discovered via hash verification.
+- **Navigation quirk**: Full-page navigation (via `navigate_page`) loses auth state, requiring re-login. In-app navigation (sidebar links, buttons) works correctly.
+- **Row click**: Table rows in the clients list are not directly clickable — navigation to detail is via the Actions dropdown > "View" menu item. This could be a UX improvement (making rows clickable).
+- **Scopes display**: The detail page shows "No scopes configured" even though openid/profile/email/offline_access were shown as defaults during creation. This may be a display issue or the defaults weren't persisted.

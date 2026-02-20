@@ -1,0 +1,31 @@
+All done. Here's a summary of what was implemented:
+
+## Changes
+
+### 1. `apps/auth-server/src/types/fastify.d.ts`
+- Added `TokenService` import from `@bastion/auth-core`
+- Added `tokenService: TokenService | null` to the `FastifyInstance` augmentation
+
+### 2. `apps/auth-server/src/server.ts`
+- Imported `wellKnownRoutes` from `./routes/well-known.js`
+- Added `fastify.decorate('tokenService', null)` in `decorateCore()`
+- Set `fastify.tokenService = tokenService` in `resolveServices()` after creating the token service
+- Registered `wellKnownRoutes` alongside `healthRoutes` (no auth required)
+
+### 3. `apps/auth-server/src/routes/well-known.ts` (new)
+- `GET /.well-known/jwks.json` — no authentication required
+- Calls `fastify.tokenService.getJWKS()` and returns `{ keys: [...] }`
+- Sets `Cache-Control: public, max-age=3600`
+- Returns 503 if `tokenService` is null (not wired)
+- Returns 500 if JWKS build fails
+
+### 4. `apps/auth-server/tests/helpers/app.ts`
+- Added `tokenService: null` decorator to test helper
+
+### 5. `apps/auth-server/tests/unit/routes/well-known.test.ts` (new)
+- 3 tests: 200 with EC/P-256 key, Cache-Control header, 503 when service unavailable
+
+## Validation
+- **Tests**: 456/456 passed (37 test files)
+- **Typecheck**: zero errors
+- **Lint**: zero new issues (1 pre-existing `no-console` on the `start()` fallback)

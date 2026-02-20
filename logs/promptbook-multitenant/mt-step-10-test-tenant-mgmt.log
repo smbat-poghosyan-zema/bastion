@@ -1,0 +1,38 @@
+---
+
+## QA Test Report: Tenant Management Flow - ALL STEPS PASSED
+
+### Test Results Summary
+
+| Step | Description | Result |
+|------|-------------|--------|
+| 1 | Navigate to /admin/tenants, verify list loads | PASS |
+| 2 | Create tenant "Test Organization" (slug: test-org, plan: pro) | PASS |
+| 3 | Verify tenant detail page (name, slug, tabs) | PASS |
+| 4 | Click Integration Guide tab, verify tenant ID + SDK snippets | PASS |
+| 5 | Open tenant switcher, switch to "Test Organization" | PASS |
+| 6 | Navigate to /admin/users, verify it loads (empty for new tenant) | PASS |
+
+### Bugs Found & Fixed During Testing
+
+**Bug 1: `checkPlatformAdmin()` never called** (Critical)
+- **File**: `apps/bastion-ui/src/stores/auth-store.ts`
+- **Issue**: The `checkPlatformAdmin()` method existed in the tenant store but was never invoked during sign-in, sign-up, token refresh, or MFA completion. This meant `isPlatformAdmin` was always `false`, blocking access to the Tenants page.
+- **Fix**: Added `void useTenantStore.getState().checkPlatformAdmin()` to all 4 auth flow entry points (signIn, signUp, refreshSession, completeMfa).
+
+**Bug 2: Backend `/api/v1/admin/users/me` missing `platformRole` field** (Critical)
+- **File**: `apps/auth-server/src/services/admin-service.ts`
+- **Issue**: The `getCurrentUserOp` function returned a sanitized user without querying the user's roles. The UI checks `response.data.platformRole === 'platform_admin'` but the field was never returned.
+- **Fix**: Added role lookup via `findRolesByUser()` and returns `platformRole: 'platform_admin'` when the user has the `admin` role.
+
+**Bug 3: Tenant switcher not refreshed after creating a tenant** (Minor)
+- **File**: `apps/bastion-ui/src/pages/admin/tenants/tenant-create.tsx`
+- **Issue**: After creating a new tenant, `fetchAvailableTenants()` was not called, so the tenant switcher showed stale data.
+- **Fix**: Added `void useTenantStore.getState().fetchAvailableTenants()` to the `onSuccess` handler of the create tenant mutation.
+
+### Screenshots
+- `logs/qa-step1-tenants-list.png` — Tenants list with 4 tenants
+- `logs/qa-step2-tenant-created.png` — Tenant detail after creation with toast
+- `logs/qa-step4-integration-guide.png` — Integration Guide tab with SDK snippets
+- `logs/qa-step5-tenant-switched.png` — Dashboard after switching to Test Organization
+- `logs/qa-step6-users-page.png` — Users page (empty) under Test Organization

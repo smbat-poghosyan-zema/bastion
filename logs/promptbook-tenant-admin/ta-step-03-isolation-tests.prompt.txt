@@ -1,0 +1,120 @@
+Read AGENTS.md fully. You are the Test Agent writing tenant admin isolation tests for @bastion/auth-server.
+
+CONTEXT:
+The auth-server uses OpenFGA for authorization. Tenant admins have:
+- user:{id} → admin → tenant:{tenantId} (manage own tenant)
+- user:{id} → member → tenant:{tenantId} (belong to own tenant)
+They do NOT have:
+- user:{id} → admin → system:platform (platform-level access)
+
+Admin routes check permissions via checkPermission(authzClient, userId, relation, object).
+Tenant-scoped routes check against tenant:{tenantId}.
+Platform-scoped routes check against system:platform.
+
+REFERENCE FILES (read ALL of these first):
+- apps/auth-server/src/routes/admin.ts — route patterns, checkPermission calls, extractContext
+- apps/auth-server/src/services/admin-service.ts — service methods with permission requirements
+- packages/auth-authz/src/client/openfga-client.ts — checkPermission, writeTuple, listObjects
+- apps/auth-server/tests/unit/routes/ — existing test patterns and helpers
+- apps/auth-server/tests/helpers/ — test setup, mock creation helpers
+
+BUILD:
+
+1. CREATE apps/auth-server/tests/unit/routes/admin-tenant-isolation.test.ts:
+
+   Set up two tenants with separate admin users:
+   - Tenant A: "Alpha Corp" with admin user alice@alpha.dev
+   - Tenant B: "Beta Corp" with admin user bob@beta.dev
+   - Neither user has system:platform permissions
+
+   Test cases for Tenant Admin CAN do within own tenant:
+
+   a. should allow tenant admin to list users in own tenant
+      - alice calls GET /admin/users with x-tenant-id: tenantA
+      - Mock checkPermission to return true for alice → can_read_users → tenant:tenantA
+      - VERIFY: returns 200 with users
+
+   b. should allow tenant admin to create a user in own tenant
+      - alice calls POST /admin/users with x-tenant-id: tenantA
+      - VERIFY: returns 201
+
+   c. should allow tenant admin to update a user in own tenant
+      - alice calls PATCH /admin/users/:id with x-tenant-id: tenantA
+      - VERIFY: returns 200
+
+   d. should allow tenant admin to delete a user in own tenant
+      - alice calls DELETE /admin/users/:id with x-tenant-id: tenantA
+      - VERIFY: returns 200 or 204
+
+   e. should allow tenant admin to list/create/update clients in own tenant
+      - VERIFY: 200/201 responses
+
+   f. should allow tenant admin to list/create roles in own tenant
+      - VERIFY: 200/201 responses
+
+   Test cases for Tenant Admin CANNOT do cross-tenant:
+
+   g. should return 403 when tenant admin lists users in another tenant
+      - alice calls GET /admin/users with x-tenant-id: tenantB
+      - Mock checkPermission to return false for alice → can_read_users → tenant:tenantB
+      - VERIFY: returns 403
+
+   h. should return 403 when tenant admin creates user in another tenant
+      - alice calls POST /admin/users with x-tenant-id: tenantB
+      - VERIFY: returns 403
+
+   i. should return 404 when tenant admin requests user detail from different tenant
+      - alice calls GET /admin/users/:bobUserId with x-tenant-id: tenantA
+      - The user belongs to tenantB so findUserById returns user with different tenantId
+      - VERIFY: returns 404 (not 403, to avoid leaking existence)
+
+   Test cases for Tenant Admin CANNOT do platform operations:
+
+   j. should return 403 when tenant admin lists all tenants
+      - alice calls GET /admin/tenants (requires system:platform → can_read_tenants)
+      - Mock checkPermission to return false for alice → can_read_tenants → system:platform
+      - VERIFY: returns 403
+
+   k. should return 403 when tenant admin creates a new tenant via admin endpoint
+      - alice calls POST /admin/tenants
+      - VERIFY: returns 403
+
+   l. should return 403 when tenant admin deletes a tenant
+      - alice calls DELETE /admin/tenants/:id
+      - VERIFY: returns 403
+
+   m. should return 403 when tenant admin tries to update another tenant
+      - alice calls PATCH /admin/tenants/:tenantBId
+      - VERIFY: returns 403
+
+   Test cases for Privilege Escalation Prevention:
+
+   n. should not grant system:platform when registering via register-tenant endpoint
+      - Call POST /auth/register-tenant
+      - Verify writeTuple is called for tenant admin + member but NOT for system:platform
+      - VERIFY: the tuple user:{id} → admin → system:platform is NOT written
+
+2. Follow existing test patterns:
+   - Use the app creation helpers from the test setup
+   - Mock authzClient.checkPermission to control permission outcomes
+   - Mock database queries to return appropriate test data
+   - Use Arrange/Act/Assert pattern with descriptive test names
+
+CONSTRAINTS:
+- Tests MUST NOT depend on execution order — each test is isolated
+- Mock checkPermission to precisely control permission outcomes per test
+- Use realistic UUIDs for tenant and user IDs
+- Follow test naming: "should [expected behavior] when [condition]"
+- No snapshot tests — assert explicitly
+- Reset all mocks between tests (afterEach)
+
+VALIDATION:
+pnpm --filter @bastion/auth-server test
+
+DONE WHEN:
+- All 14+ isolation test cases pass
+- Tests verify tenant admin can manage own tenant resources
+- Tests verify tenant admin cannot access cross-tenant resources
+- Tests verify tenant admin cannot perform platform operations
+- Tests verify register-tenant does not grant platform admin
+- All existing tests still pass

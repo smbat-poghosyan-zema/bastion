@@ -1,0 +1,67 @@
+You are the QA Agent. Use your browser tool to test the Bastion UI.
+Base URL: http://localhost:5173
+
+Read AGENTS.md before starting.
+
+TEST CASE: Walk through the complete Getting Started wizard, verify all 5 steps work with
+real data (real tenant ID, real client ID, working copy buttons, valid code snippets).
+
+PRECONDITION: Signed in as "Acme Admin". Tenant "Acme Corp" has at least one client
+("Acme Web App" from Step 8).
+
+STEPS:
+1. Navigate to http://localhost:5173/admin/getting-started
+   → VERIFY: Wizard loads with step progress indicator
+   → VERIFY: Step 1 is active
+
+2. Step 1 — "Create Your First Client" or "Choose a Client":
+   → VERIFY: Existing client "Acme Web App" is shown as a selectable option
+   Select "Acme Web App"
+   Click "Next"
+   → VERIFY: Advances to Step 2
+
+3. Step 2 — "Your Credentials":
+   → VERIFY: Tenant ID is displayed (a real UUID, not a placeholder like "your-tenant-id")
+   → VERIFY: Client ID is displayed (a real UUID matching the selected client)
+   → VERIFY: Both values are in monospace bordered boxes
+   → VERIFY: Copy buttons are present next to each value
+   Click the Copy button for Tenant ID
+   → VERIFY: Toast or visual feedback indicates "Copied!" (check clipboard if possible)
+   Click "Next"
+   → VERIFY: Advances to Step 3
+
+4. Step 3 — "Install the SDK":
+   → VERIFY: Package manager tabs visible (npm / pnpm / yarn or similar)
+   → VERIFY: Code block shows install command (e.g., npm install @bastion/auth-sdk)
+   → VERIFY: Copy button present
+   Click "Next"
+   → VERIFY: Advances to Step 4
+
+5. Step 4 — "Add Authentication":
+   → VERIFY: Framework tabs visible (React / Next.js / Fastify / Express or similar)
+   → VERIFY: Code snippet is visible with actual tenant ID and client ID interpolated
+   → VERIFY: The UUIDs in the code match the values from Step 2 (not hardcoded placeholders)
+   Click "Next"
+   → VERIFY: Advances to Step 5
+
+6. Step 5 — "Test It Out":
+   → VERIFY: Verification checklist or guidance is shown
+   → VERIFY: Link to "View your users" navigates to /admin/users
+   → VERIFY: "Go to Dashboard" button is present
+   Click "Go to Dashboard"
+   → VERIFY: Navigated to /admin/dashboard
+
+7. Navigate back to /admin/getting-started
+   → VERIFY: Wizard resets to Step 1 (state is not persisted)
+   Click "Back" on Step 1
+   → VERIFY: Nothing happens (Back disabled or hidden on Step 1)
+
+IF ANY STEP FAILS:
+1. Take a screenshot
+2. Check if tenant store has currentTenantId populated
+3. Check if client data is loaded from the API
+4. Read apps/bastion-ui/src/pages/admin/getting-started.tsx
+5. Fix code, validate, re-test
+
+DONE WHEN: All 5 wizard steps work with real data, copy buttons functional, code snippets
+contain actual UUIDs, Back/Next navigation works correctly.

@@ -1,0 +1,110 @@
+IMPORTANT: This step was previously started but interrupted. Check what files and code already exist in the project. Do NOT recreate or overwrite files that already exist and are correct. Continue from where the previous run left off and complete the remaining work.
+
+Read AGENTS.md fully. You are the UI Agent redesigning the sign-up flow for @bastion/bastion-ui.
+
+CONTEXT:
+The sign-up page currently uses SignUpForm which calls authStore.signUp() — this creates a user
+in an existing tenant. We are replacing this with a "Create Your Organization" flow that calls
+the new POST /api/v1/auth/register-tenant endpoint. After registration, the user is redirected
+to /admin/getting-started to set up their first client.
+
+REFERENCE FILES (read ALL of these first):
+- apps/bastion-ui/src/pages/auth/sign-up.tsx — current sign-up page
+- apps/bastion-ui/src/components/forms/sign-up-form.tsx — current sign-up form
+- apps/bastion-ui/src/services/auth-api.ts — existing auth API service
+- apps/bastion-ui/src/stores/auth-store.ts — Zustand auth store
+- apps/bastion-ui/src/stores/tenant-store.ts — tenant context store
+- apps/bastion-ui/src/lib/api-client.ts — API client with skipAuth option
+- packages/auth-types/src/api/admin-requests.ts — registerTenantRequestSchema
+
+BUILD:
+
+1. ADD registerTenant to auth API service:
+   File: apps/bastion-ui/src/services/auth-api.ts
+   - Add method: registerTenant(body: {
+       organizationName: string;
+       slug?: string;
+       email: string;
+       password: string;
+       displayName: string;
+     })
+   - Calls POST /api/v1/auth/register-tenant with skipAuth: true (public endpoint, no Bearer token)
+   - Returns { data: { tokens, tenant, user } }
+
+2. ADD registerTenant action to auth store:
+   File: apps/bastion-ui/src/stores/auth-store.ts
+   - Add registerTenant action to the AuthState interface and implementation:
+     a. Call authApi.registerTenant(body)
+     b. Call storeTokens with returned tokens (same pattern as signIn/signUp)
+     c. Call fetchUser to populate user state
+     d. Call useTenantStore.getState().fetchAvailableTenants()
+     e. Call useTenantStore.getState().checkPlatformAdmin()
+     f. Wrap tenant calls in try/catch (non-fatal)
+
+3. CREATE apps/bastion-ui/src/components/forms/register-tenant-form.tsx:
+   - React Hook Form with Zod validation
+   - Fields:
+     a. Organization Name (Input, required, min 1, max 255)
+        - On change: auto-generate slug preview below (non-editable display)
+        - Slug preview shown as muted text: "your-org-name" with slugify logic
+     b. Email (Input, type=email, required)
+     c. Display Name (Input, required, min 1, max 255)
+     d. Password (Input, type=password, required, min 8, max 128)
+     e. Confirm Password (Input, type=password, must match password)
+   - Submit button: "Create Organization" with loading state
+   - On submit:
+     a. Call useAuth().registerTenant({ organizationName, email, password, displayName })
+     b. On success: navigate to /admin/getting-started
+     c. On error: show error toast with message
+   - Client-side slugify helper (same logic as backend):
+     toLowerCase, replace non-alnum with hyphens, collapse, trim
+   - Follow existing form patterns (sign-up-form.tsx, tenant-form.tsx)
+
+4. MODIFY apps/bastion-ui/src/pages/auth/sign-up.tsx:
+   - Replace SignUpForm import with RegisterTenantForm
+   - Update page title: "Create Your Organization"
+   - Update description: "Start managing your application's authentication"
+   - Render <RegisterTenantForm /> instead of <SignUpForm />
+   - Keep the bottom link: "Already have an account? Sign in" → /sign-in
+   - The old SignUpForm file (sign-up-form.tsx) remains but is no longer imported from sign-up.tsx
+     (tenant admins create users via admin panel instead)
+
+5. ADD MSW mock handler:
+   File: apps/bastion-ui/src/tests/mocks/handlers.ts
+   - Add handler for POST /api/v1/auth/register-tenant:
+     Return 201 with { data: {
+       tokens: { accessToken: 'mock-access-token', refreshToken: 'mock-refresh-token', expiresIn: 900 },
+       tenant: { id: 'tenant-new', name: 'Test Org', slug: 'test-org', plan: 'free' },
+       user: { id: 'user-new', email: 'test@example.com', displayName: 'Test User' }
+     } }
+
+6. ADD tests:
+   File: apps/bastion-ui/src/tests/unit/components/register-tenant-form.test.tsx:
+   - Test form renders all fields (org name, email, display name, password, confirm)
+   - Test slug preview updates as organization name is typed
+   - Test validation: empty org name shows error
+   - Test validation: password mismatch shows error
+   - Test validation: short password shows error
+   - Test successful submission calls registerTenant and navigates
+   - Test error state shows toast message
+
+   File: apps/bastion-ui/src/tests/unit/pages/sign-up-redesigned.test.tsx:
+   - Test sign-up page renders "Create Your Organization" title
+   - Test sign-up page renders RegisterTenantForm (not SignUpForm)
+   - Test "Already have an account?" link points to /sign-in
+
+CONSTRAINTS:
+- The slug preview is display-only — the server auto-generates the final slug
+- The form does NOT send slug to the backend (let server handle deduplication)
+- skipAuth: true on the API call (no auth token required for registration)
+- Follow existing shadcn/ui component patterns exactly
+- Keep each file under 300 lines
+- All existing tests must still pass
+
+VALIDATION:
+pnpm --filter @bastion/bastion-ui typecheck
+pnpm --filter @bastion/bastion-ui lint
+pnpm --filter @bastion/bastion-ui build
+pnpm --filter @bastion/bastion-ui test
+
+Fix ALL issues until every command passes.

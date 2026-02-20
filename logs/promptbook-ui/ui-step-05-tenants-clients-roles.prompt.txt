@@ -1,0 +1,96 @@
+Read AGENTS.md. You are the UI Agent building tenant, client, and role management pages
+for @bastion/bastion-ui.
+
+Use existing shared components (DataTable, PageHeader, ConfirmDialog), TanStack Query for data fetching,
+and typed API service functions. Follow the exact same patterns as the user management pages.
+
+Admin API endpoints:
+  Tenants: POST /admin/tenants, GET /admin/tenants/:id, DELETE /admin/tenants/:id
+  Clients: POST /admin/clients, GET /admin/clients, GET /admin/clients/:id, DELETE /admin/clients/:id
+  Roles:   POST /admin/roles, GET /admin/roles, GET /admin/roles/:id, DELETE /admin/roles/:id
+  Permissions: POST /admin/permissions body: { name, description, resource, action }
+
+Zod schemas: adminCreateTenantRequestSchema, adminCreateClientRequestSchema
+
+NOTE: There is no GET /admin/tenants list endpoint in auth-server currently.
+For the tenants list page, show a message that listing is not yet available, and offer
+a "Create Tenant" button and a "Look up tenant by ID" search field that fetches GET /admin/tenants/:id.
+
+BUILD:
+
+1. TENANTS:
+   a. src/components/forms/tenant-form.tsx:
+      - React Hook Form + adminCreateTenantRequestSchema.
+      - Fields: name (Input), slug (Input with auto-generate from name: lowercase, replace spaces with hyphens),
+        plan (Select: free/starter/pro/enterprise).
+   b. src/pages/admin/tenants/tenants-list.tsx:
+      - PageHeader: "Tenants" + "Create Tenant" button.
+      - Info banner: "Tenant listing requires the list endpoint. Use tenant ID to look up individual tenants."
+      - Search by ID: Input + "Look Up" button. On submit: fetch getTenant(id), display result in a card.
+      - Show found tenant details: name, slug, plan, status, createdAt.
+   c. src/pages/admin/tenants/tenant-create.tsx:
+      - Card with TenantForm. On submit: call createTenant, navigate to /admin/tenants/:id.
+   d. src/pages/admin/tenants/tenant-detail.tsx:
+      - Fetch tenant by route param ID.
+      - Show: name, slug, plan (badge), status (badge), createdAt, updatedAt.
+      - Read-only display (no edit endpoint).
+      - Delete button with ConfirmDialog → navigate to /admin/tenants.
+
+2. CLIENTS:
+   a. src/components/forms/client-form.tsx:
+      - React Hook Form + adminCreateClientRequestSchema.
+      - Fields:
+        - name (Input)
+        - type (Select: web/spa/mobile/service)
+        - redirectUris (dynamic list: Input + "Add" button, each item has "Remove" button)
+        - allowedScopes (dynamic list, same pattern, common suggestions: openid, profile, email, offline_access)
+        - Advanced settings (collapsible section):
+          - refreshTokenEnabled (Switch, default true)
+          - accessTokenTTL (Input type=number, default 900)
+          - refreshTokenTTL (Input type=number, default 604800)
+          - dpopRequired (Switch, default false)
+          - mfaRequired (Switch, default false)
+   b. src/pages/admin/clients/clients-list.tsx:
+      - PageHeader: "Client Applications" + "Create Client" button.
+      - DataTable: Name, Type (badge), Redirect URIs (count), Created, Actions (View, Delete).
+      - Fetch with useQuery(['clients'], () => listClients()).
+   c. src/pages/admin/clients/client-create.tsx:
+      - Card with ClientForm. On success: show created client details including clientSecret
+        (shown ONCE, with copy button and warning "Save this secret — it won't be shown again").
+   d. src/pages/admin/clients/client-detail.tsx:
+      - Fetch client by ID. Display all fields in a read-only detail view.
+      - Show redirect URIs as a list, scopes as badges.
+      - Show settings in a details section.
+      - Delete button with ConfirmDialog.
+
+3. ROLES:
+   a. src/components/forms/role-form.tsx:
+      - Fields: name (Input), description (Input/Textarea).
+   b. src/pages/admin/roles/roles-list.tsx:
+      - PageHeader: "Roles" + "Create Role" button.
+      - DataTable: Name, Description, Actions (View, Delete).
+      - Fetch with useQuery(['roles'], () => listRoles()).
+   c. src/pages/admin/roles/role-create.tsx:
+      - Card with RoleForm. On submit: call createRole, navigate to /admin/roles/:id.
+   d. src/pages/admin/roles/role-detail.tsx:
+      - Fetch role by ID.
+      - Display role name and description.
+      - Permissions section:
+        - Show current role permissions (if available from API — note: there may not be a list-permissions-by-role endpoint;
+          in that case show a "Permissions management coming soon" placeholder).
+        - "Add Permission" button opens Dialog with form: name, description, resource (Input), action (Select: read/write/delete/manage).
+        - On submit: call createPermission, show success toast.
+      - Delete role button with ConfirmDialog.
+
+4. TESTS:
+   - At least one test per page verifying it renders with MSW mocked data.
+   - Test client form dynamic list (add/remove redirectUri).
+   - Test tenant lookup by ID.
+
+After creating everything:
+  pnpm --filter @bastion/bastion-ui typecheck
+  pnpm --filter @bastion/bastion-ui lint
+  pnpm --filter @bastion/bastion-ui build
+  pnpm --filter @bastion/bastion-ui test
+
+Fix ALL issues until every command passes.

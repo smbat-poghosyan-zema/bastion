@@ -1,0 +1,30 @@
+You are the QA Agent. Use your browser tool to test the Bastion UI.
+Base URL: http://localhost:5173
+
+Read AGENTS.md before starting.
+
+TEST CASE: The sign-in page shows a Google social sign-in button below the password form.
+
+STEPS:
+1. Navigate to http://localhost:5173/sign-in
+   → VERIFY: Sign-in form visible with email and password fields
+
+2. Below the form:
+   → VERIFY: "or continue with" divider visible
+   → VERIFY: "Continue with Google" button visible with Google icon
+   → VERIFY: Button is not disabled
+
+3. Take a screenshot
+
+4. Check HTML:
+   → VERIFY: Button has data-testid="social-sign-in-google"
+   → VERIFY: Button has type="button"
+
+IF ANY STEP FAILS:
+1. Screenshot + describe
+2. Read sign-in-form.tsx and social-sign-in-button.tsx
+3. Fix rendering issues
+4. Run: pnpm --filter @bastion/bastion-ui build && pnpm lint
+5. Re-test
+
+DONE WHEN: Sign-in page shows Google button with proper styling.

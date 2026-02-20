@@ -1,0 +1,28 @@
+Read AGENTS.md fully. You are the Scaffold Agent.
+
+Create apps/sample-app/ — a minimal React SPA demonstrating Bastion auth integration.
+
+1. package.json: @bastion/sample-app, private, type:module
+   Dependencies: react ^19, react-dom ^19, react-router ^7, react-router-dom ^7, zustand ^5, @bastion/auth-sdk workspace:*, @bastion/auth-types workspace:*
+   DevDeps: @types/react ^19, @types/react-dom ^19, @vitejs/plugin-react ^4, vite ^6, vitest ^2.1, @vitest/coverage-v8 ^2.1, @testing-library/react ^16, @testing-library/jest-dom ^6, jsdom ^25, typescript ^5.6, @tailwindcss/vite ^4, tailwindcss ^4
+   Scripts: dev, build, preview, test, typecheck, lint
+
+2. tsconfig.json: extends ../../tsconfig.base.json, jsx: react-jsx, paths: @/* → ./src/*
+
+3. vite.config.ts: plugins react()+tailwindcss(), port 5174, proxy /api→:3000, /sample-api→:4000 (rewrite path)
+
+4. index.html: title "Sample App — Bastion Auth Demo"
+
+5. src/globals.css: @import "tailwindcss";
+
+6. src/config/env.ts: export VITE_TENANT_ID, VITE_SAMPLE_API_URL
+
+7. Placeholder src/main.tsx and src/app.tsx
+
+8. README.md
+
+9. Run: pnpm install
+
+VALIDATION:
+pnpm --filter @bastion/sample-app typecheck && pnpm --filter @bastion/sample-app lint
+Fix any issues until all commands pass.

@@ -1,0 +1,35 @@
+All done. Here's a summary of the changes:
+
+## Changes Made
+
+### 1. Database Layer — `packages/auth-db/src/queries/tenant-queries.ts`
+Added `listTenants(db, limit, offset)` query function using Drizzle ORM with `.limit()` and `.offset()`.
+
+Exported from both `queries/index.ts` and the top-level `src/index.ts`.
+
+### 2. Service Layer — `apps/auth-server/src/services/admin-service.ts`
+- Added `listTenants` to the `AdminService` interface with `(page, limit) => PaginatedResponse` signature
+- Added `listTenantsOp` implementation following the same `limit+1` pagination pattern used by `listUsersOp`
+
+### 3. Route Layer — `apps/auth-server/src/routes/admin.ts`
+Added `GET /api/v1/admin/tenants` route that:
+- Requires `can_read_tenants` permission on `system:platform`
+- Parses pagination from query params via `paginationSchema`
+- Returns paginated tenant list
+
+### 4. UI API Client — `apps/bastion-ui/src/services/tenants-api.ts`
+Added `listTenants(page, limit)` method returning `PaginatedResponse<Tenant>`.
+
+### 5. UI Page — `apps/bastion-ui/src/pages/admin/tenants/tenants-list.tsx`
+Replaced the workaround ID-lookup page with a proper `DataTable`-based list with pagination, following the same pattern as the users list page. Includes name, slug, plan badge, created date, and actions dropdown (view/delete).
+
+### 6. Tests — `apps/auth-server/tests/unit/routes/admin.test.ts`
+Added 3 tests for `GET /api/v1/admin/tenants`:
+- Returns paginated tenant list
+- Passes pagination params to service
+- Checks `can_read_tenants` permission on `system:platform`
+
+### Validation Results
+- **Tests**: 453/453 passed (36 test files)
+- **Typecheck**: All 16 packages pass
+- **Lint**: 1 pre-existing `no-console` error in `server.ts:147` (not introduced by this change)

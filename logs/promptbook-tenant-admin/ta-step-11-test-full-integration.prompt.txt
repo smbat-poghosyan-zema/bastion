@@ -1,0 +1,95 @@
+You are the QA Agent. Use your browser tool to test the complete integration flow.
+Base URLs: bastion-ui at http://localhost:5173, sample-app at http://localhost:5174
+
+Read AGENTS.md before starting.
+
+TEST CASE: Register a brand-new organization, create a client via the Getting Started wizard,
+copy credentials, configure the sample-app, create a user, and sign in to the sample-app
+with that user — verifying the entire tenant admin self-service flow end-to-end.
+
+PRECONDITION: auth-server (:3000), bastion-ui (:5173), sample-app (:5174) all running.
+Docker infrastructure up (Postgres, Valkey, OpenFGA).
+
+STEPS:
+1. SIGN OUT of any existing session in bastion-ui:
+   Navigate to http://localhost:5173, if signed in click Sign Out
+   → VERIFY: Redirected to /sign-in
+
+2. REGISTER NEW ORGANIZATION:
+   Navigate to http://localhost:5173/sign-up
+   Fill in:
+   - Organization Name: Integration Corp
+   - Email: integration@test.dev
+   - Display Name: Integration Admin
+   - Password: IntegrationAdmin123!
+   - Confirm Password: IntegrationAdmin123!
+   Click "Create Organization"
+   → VERIFY: Redirected to getting-started or dashboard
+   → VERIFY: Tenant switcher shows "Integration Corp"
+
+3. CREATE CLIENT via Getting Started wizard:
+   Navigate to http://localhost:5173/admin/getting-started
+   In Step 1: create a new client:
+   - Name: Integration Test App
+   - Type: SPA
+   - Redirect URI: http://localhost:5174/callback (or http://localhost:3000/callback)
+   → VERIFY: Client created successfully
+   Proceed to Step 2
+
+4. COPY CREDENTIALS:
+   In Step 2, note the Tenant ID and Client ID displayed
+   → VERIFY: Both are real UUIDs (not placeholders)
+   Use evaluate_script to capture the values if needed for later steps
+
+5. NAVIGATE TO SAMPLE APP:
+   Navigate to http://localhost:5174
+   → VERIFY: Redirected to /setup page (if not configured) or home page
+
+6. CONFIGURE SAMPLE APP:
+   On the setup page (or if the app has a configuration mechanism):
+   - Enter the Tenant ID from Step 4
+   - Enter the Client ID from Step 4
+   - Leave API Base URL empty (uses proxy)
+   Click "Save & Connect" or equivalent
+   → VERIFY: Configuration saved
+   → VERIFY: Redirected to /sign-in
+
+7. CREATE A USER for sample-app sign-in:
+   Switch back to bastion-ui at http://localhost:5173
+   Navigate to /admin/users → Click "Create User"
+   - Email: sample-user@integration.dev
+   - Password: SampleUser123!
+   - Display Name: Sample User
+   → VERIFY: User created successfully
+
+8. SIGN IN TO SAMPLE APP:
+   Navigate to http://localhost:5174/sign-in
+   Enter:
+   - Email: sample-user@integration.dev
+   - Password: SampleUser123!
+   Click Sign In
+   → VERIFY: No error messages
+   → VERIFY: Redirected to /dashboard
+
+9. VERIFY SAMPLE APP CONTEXT:
+   On the sample-app dashboard:
+   → VERIFY: User info is visible (email, display name)
+   → VERIFY: Tenant context matches "Integration Corp" tenant
+   → VERIFY: JWT claims show the correct tenant_id
+
+IF ANY STEP FAILS:
+1. Take a screenshot and note which step failed
+2. Check auth-server logs: read /tmp/auth-server.log (last 50 lines)
+3. Check browser console for errors in both bastion-ui and sample-app
+4. Check sample-app config store in localStorage
+5. If CORS errors: check auth-server CORS config for sample-app origin
+6. If 401 on sample-app sign-in: verify the user was created in the correct tenant
+7. Fix code, validate, restart services if needed, re-test from the failed step
+
+DONE WHEN:
+- New organization "Integration Corp" registered via self-service
+- Client created via Getting Started wizard
+- Credentials copied to sample-app
+- User created in bastion-ui for the new tenant
+- User can sign in to sample-app with correct tenant context
+- Complete self-service flow works end-to-end without platform admin involvement

@@ -1,0 +1,12 @@
+## QA Test Results: PASS
+
+All 4 steps completed successfully:
+
+| Step | Action | Result |
+|------|--------|--------|
+| 1 | Navigate to `/admin/roles` | Roles list loaded with 3 roles (Test, admin, editor) |
+| 2 | Create role "editor" with description | Role created, toast "Role created" shown, appears in roles list |
+| 3 | Navigate to user detail page | "Test User" (test@example.com) detail page loaded with Details and Roles tabs |
+| 4 | Assign "editor" role to user | Role assigned via dropdown dialog, "editor" now shown in user's Roles tab |
+
+**End-to-end flow** — Create role + assign role to user — **works correctly**.

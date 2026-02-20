@@ -1,0 +1,40 @@
+Read AGENTS.md fully. You are the Ops Agent.
+
+TASK: Remove all Logto infrastructure references.
+
+1. UPDATE docker/docker-compose.yml:
+   - REMOVE the entire `logto:` service block (image, container_name, ports, environment, depends_on)
+   - Keep all other services (postgres, valkey, openfga-migrate, openfga)
+   - Do NOT remove any volumes
+
+2. UPDATE docker/docker-compose.test.yml (if it exists and has Logto):
+   - Remove any Logto service blocks
+
+3. UPDATE .env.example:
+   - REMOVE the "# Logto" section with all 4 LOGTO_* variables
+   - ADD a "# Google OAuth (Social Sign-In)" section:
+     GOOGLE_CLIENT_ID=<from-google-cloud-console>
+     GOOGLE_CLIENT_SECRET=<from-google-cloud-console>
+
+4. CHECK if a .env file exists in the repo root:
+   - If yes, update it the same way (remove LOGTO_*, add GOOGLE_*)
+   - If it contains real secrets, leave them as placeholders
+
+5. UPDATE docker/Dockerfile (if it exists):
+   - Remove any Logto-related environment variables or health checks
+   - Check if LOGTO_ENDPOINT appears in any HEALTHCHECK or ENV instructions
+
+6. UPDATE scripts/setup.sh (if it references Logto):
+   - Remove any Logto setup steps
+   - Add a note about configuring Google OAuth credentials
+
+7. UPDATE scripts/start-services.sh (if it references Logto):
+   - Remove any Logto container start commands
+   - Remove any Logto health checks
+
+VALIDATION:
+docker compose -f docker/docker-compose.yml config
+Verify the compose file is valid YAML with no Logto references.
+
+grep -r "logto\|Logto\|LOGTO" docker/ scripts/ .env* --include="*.yml" --include="*.yaml" --include="*.sh" --include="*.env*"
+Should return zero matches (except maybe in log files which don't matter).

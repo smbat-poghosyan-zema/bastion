@@ -1,0 +1,101 @@
+{
+  "pa-step-01-promote-endpoint": {
+    "status": "done",
+    "updated_at": "2026-02-17T14:02:14.256729",
+    "started_at": "2026-02-17T13:57:21.332980",
+    "pid": "233579",
+    "finished_at": "2026-02-17T14:02:14.256733"
+  },
+  "pa-step-02-platform-endpoints": {
+    "status": "done",
+    "updated_at": "2026-02-17T14:09:37.856977",
+    "started_at": "2026-02-17T14:02:14.324249",
+    "pid": "243183",
+    "finished_at": "2026-02-17T14:09:37.856982"
+  },
+  "pa-step-03-dashboard-upgrade": {
+    "status": "done",
+    "updated_at": "2026-02-17T14:13:42.577844",
+    "started_at": "2026-02-17T14:09:37.920599",
+    "pid": "258501",
+    "finished_at": "2026-02-17T14:13:42.577848"
+  },
+  "pa-step-04-cross-tenant-lists": {
+    "status": "done",
+    "updated_at": "2026-02-17T14:18:58.680983",
+    "started_at": "2026-02-17T14:13:42.654067",
+    "pid": "267840",
+    "finished_at": "2026-02-17T14:18:58.680990"
+  },
+  "pa-step-05-promote-button": {
+    "status": "done",
+    "updated_at": "2026-02-17T14:25:05.571827",
+    "started_at": "2026-02-17T14:18:58.746646",
+    "pid": "278964",
+    "finished_at": "2026-02-17T14:25:05.571834"
+  },
+  "pa-step-06-revoke-sessions": {
+    "status": "done",
+    "updated_at": "2026-02-17T14:29:05.182279",
+    "started_at": "2026-02-17T14:25:05.635376",
+    "pid": "293946",
+    "finished_at": "2026-02-17T14:29:05.182285"
+  },
+  "pa-step-07-regression-polish": {
+    "status": "done",
+    "updated_at": "2026-02-17T14:35:41.366717",
+    "started_at": "2026-02-17T14:29:05.273101",
+    "pid": "302317",
+    "finished_at": "2026-02-17T14:35:41.366722"
+  },
+  "pa-step-08-test-dashboard": {
+    "status": "done",
+    "updated_at": "2026-02-17T14:45:55.056277",
+    "started_at": "2026-02-17T14:35:41.445283",
+    "pid": "336479",
+    "finished_at": "2026-02-17T14:45:55.056281"
+  },
+  "pa-step-09-test-cross-tenant-users": {
+    "status": "done",
+    "updated_at": "2026-02-17T14:49:50.453179",
+    "started_at": "2026-02-17T14:45:55.123526",
+    "pid": "355272",
+    "finished_at": "2026-02-17T14:49:50.453184"
+  },
+  "pa-step-10-test-cross-tenant-clients": {
+    "status": "done",
+    "updated_at": "2026-02-17T15:03:31.760349",
+    "started_at": "2026-02-17T14:49:50.517594",
+    "pid": "362363",
+    "finished_at": "2026-02-17T15:03:31.760355"
+  },
+  "pa-step-11-test-create-tenant": {
+    "status": "done",
+    "updated_at": "2026-02-17T15:13:28.059535",
+    "started_at": "2026-02-17T15:03:31.826625",
+    "pid": "400082",
+    "finished_at": "2026-02-17T15:13:28.059540"
+  },
+  "pa-step-12-test-promote-user": {
+    "status": "done",
+    "updated_at": "2026-02-17T17:26:58.559271",
+    "started_at": "2026-02-17T17:07:16.474423",
+    "pid": "758293",
+    "failed_at": "2026-02-17T15:17:40.378008",
+    "finished_at": "2026-02-17T17:26:58.559277"
+  },
+  "pa-step-13-test-crud-cycle": {
+    "status": "done",
+    "updated_at": "2026-02-17T17:47:45.524060",
+    "started_at": "2026-02-17T17:26:58.621617",
+    "pid": "817250",
+    "finished_at": "2026-02-17T17:47:45.524065"
+  },
+  "pa-step-14-fix-filter-pagination": {
+    "status": "done",
+    "updated_at": "2026-02-17T22:19:33.787566",
+    "started_at": "2026-02-17T22:12:19.137106",
+    "pid": "68989",
+    "finished_at": "2026-02-17T22:19:33.787573"
+  }
+}

@@ -1,0 +1,35 @@
+## Test Results Summary
+
+### Step 1: Sign In - PASSED
+- Signed in as `admin@acme.test` / `AdminPass123!`
+- Redirected to `/admin/dashboard` after sign-in
+- **Note:** The user had to be manually seeded into the database and OpenFGA since the dev seed hadn't been run
+
+### Step 2: Dashboard Layout - PASSED
+- **Platform Overview** section visible at top with globe icon
+- Stat cards showing:
+  - Total Users: **35** (>= 1)
+  - Total Clients: **6** (>= 0)
+  - Total Roles: **7** (>= 0)
+  - Active Sessions: **0** (platform-wide count — minor discrepancy, per-tenant shows 3)
+  - Total Tenants: **5** (>= 1)
+- **Current Tenant** section visible below with "Default" tenant name and per-tenant stats
+
+### Step 3: Topbar - PASSED
+- **"Platform Admin"** badge visible with crown icon and amber styling
+- **Tenant switcher** shows "Default" tenant name
+
+### Step 4: Sidebar - PASSED
+- Navigation items: Dashboard, Users, Clients, Roles, Sessions, Settings — all visible
+- **"PLATFORM"** section separator visible
+- **"Tenants"** nav item visible under Platform section
+- **Getting Started** link visible at top
+
+### Step 5: Platform Overview Links - PASSED
+- **"View all users"** link present (links to `/admin/users?view=all-tenants`)
+- **"View all clients"** link present (links to `/admin/clients?view=all-tenants`)
+
+### Issues Found & Resolved During Testing
+1. **Missing seed data** — `admin@acme.test` user didn't exist. Fixed by inserting user + credentials into the Default tenant.
+2. **Missing OpenFGA tuples** — Added `system:platform` admin, `tenant:...` admin, and `tenant:...` member tuples.
+3. **Platform stats endpoint 404** — The running auth-server didn't have the `/api/v1/admin/platform/stats` route registered. Fixed by restarting the auth-server process, which picked up the newer route definitions.

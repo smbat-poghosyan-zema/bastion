@@ -1,0 +1,13 @@
+## Full E2E Regression: ALL 7 STEPS PASS
+
+| Step | Test | Result |
+|------|------|--------|
+| 1 | Sign out / initial redirect to `/sign-in` | PASS |
+| 2 | Sign up (`regression-1771232153@bastion.dev` / `RegressionTest123!` / `Regression Tester`) → `/dashboard` | PASS |
+| 3 | Dashboard: JWT claims (sub, email, tenant_id, iat, exp), 15-min expiry countdown, raw token toggle | PASS |
+| 4 | Profile: User info (ID, email, display name, tenant) + 2 notes from sample-api | PASS |
+| 5 | Sign out → `/sign-in`, `/dashboard` blocked (redirects to `/sign-in`) | PASS |
+| 6 | Sign in with same credentials → Dashboard with same user data, fresh token | PASS |
+| 7 | Navigate all pages (Dashboard ↔ Profile) → zero console errors/warnings | PASS |
+
+The Sample App successfully uses Bastion for authentication end-to-end. All auth flows (sign-up, sign-in, sign-out, route protection, JWT issuance, API integration) are working correctly.

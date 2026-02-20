@@ -1,0 +1,38 @@
+---
+
+## QA Test Results: Getting Started Wizard — ALL PASS
+
+### Step 1: Create or Choose a Client
+- Wizard loads with 5-step progress indicator, Step 1 active, Steps 2-5 disabled
+- "Acme Web App" displayed as selectable card with type `spa` and client ID `417e1ba2-...`
+- "Use existing" / "Create new" tabs present
+- Clicking the client card advances to Step 2
+- No "Back" button on Step 1 (correct)
+
+### Step 2: Your Credentials
+- **Tenant ID**: `aac2c808-7d0b-4e5c-b567-07ea7eebb7cf` — real UUID in monospace bordered box
+- **Client ID**: `417e1ba2-039d-405d-a976-eccb95600dee` — real UUID in monospace bordered box
+- Copy buttons work — "Copied to clipboard" toast shown for both
+- Client Secret shows warning "Value not available — go back to Step 1" (expected for existing clients)
+- Back/Next buttons functional
+
+### Step 3: Install the SDK
+- Package manager tabs: **npm** / **pnpm** / **yarn** — all functional
+- Correct commands: `npm install`, `pnpm add`, `yarn add @bastion/auth-sdk`
+- Copy button present on each code block
+
+### Step 4: Add Authentication
+- Framework tabs: **React** / **Next.js** / **Fastify** / **Express**
+- Code snippets contain **real interpolated UUIDs** matching Step 2 values (not placeholders)
+- Copy button present
+
+### Step 5: Test & Verify
+- 5-item verification checklist displayed
+- "Useful links" section with 4 links (users, sessions, client settings with correct client ID, roles)
+- "Go to Dashboard" button navigates to `/admin/dashboard`
+
+### Navigation Edge Cases
+- Returning to `/admin/getting-started` resets wizard to Step 1 (no persisted state)
+- Step 1 has no Back button (hidden, not disabled)
+
+**Verdict: All 5 wizard steps work correctly with real data. No bugs found.**

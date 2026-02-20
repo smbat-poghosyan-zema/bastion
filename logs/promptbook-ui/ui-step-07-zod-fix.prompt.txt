@@ -1,0 +1,84 @@
+Read AGENTS.md. You are the Fixup Agent resolving a Zod version mismatch in @bastion/bastion-ui.
+
+PROBLEM:
+@bastion/auth-types uses Zod 4 (^4.3.6) but @bastion/bastion-ui was set up with Zod 3 (^3.23.0).
+Because of this mismatch, previous steps created LOCAL Zod schemas that duplicate the ones in
+@bastion/auth-types instead of importing them. This violates the principle of having a single
+source of truth for validation schemas.
+
+THE FIX:
+
+1. UPGRADE ZOD in apps/bastion-ui/package.json:
+   - Change "zod" from "^3.23.0" (or whatever it currently is) to "^4.3.6" (same as @bastion/auth-types)
+   - Change "@hookform/resolvers" from "^3.9.0" (or whatever) to "^5.2.0" (v5 supports Zod 4 auto-detection)
+   - Run: pnpm install
+
+2. UPDATE ALL FORM COMPONENTS to import schemas from @bastion/auth-types instead of local definitions.
+   Search for ALL files that define local Zod schemas (z.object, z.string, etc.) that duplicate
+   schemas from @bastion/auth-types. Replace them with imports.
+
+   Schemas available from @bastion/auth-types:
+     signInRequestSchema       → { email, password }
+     signUpRequestSchema       → { email, password, displayName }
+     refreshTokenRequestSchema → { refreshToken }
+     revokeTokenRequestSchema  → { token, tokenTypeHint? }
+     logoutRequestSchema       → { refreshToken? }
+     adminCreateUserRequestSchema   → { email, password, displayName, status, emailVerified, metadata }
+     adminUpdateUserRequestSchema   → { email?, displayName?, status?, emailVerified?, avatarUrl?, metadata? }
+     adminCreateTenantRequestSchema → { name, slug, plan, settings? }
+     adminCreateClientRequestSchema → { name, type, redirectUris, allowedScopes, settings? }
+     adminAssignRoleRequestSchema   → { userId, roleId }
+     totpEnrollRequestSchema        → { accountName }
+     totpVerifyEnrollRequestSchema  → { enrollmentToken, code }
+     mfaVerifyRequestSchema         → { mfaChallengeToken, method, code }
+
+   For forms that need extra fields (like confirmPassword), extend the imported schema:
+     const signUpFormSchema = signUpRequestSchema.extend({
+       confirmPassword: z.string().min(1, 'Please confirm your password'),
+     }).refine(data => data.password === data.confirmPassword, { ... });
+
+   NOTE on Zod 4 API changes: Zod 4 may have slightly different APIs than Zod 3.
+   Key differences to watch for:
+   - z.infer<typeof schema> still works
+   - .parse() and .safeParse() still work
+   - .refine() and .superRefine() still work
+   - .extend() still works on object schemas
+   - For @hookform/resolvers: import { zodResolver } from '@hookform/resolvers/zod' still works,
+     it auto-detects Zod 4 at runtime
+
+3. DELETE all local schema definitions that are now redundant.
+   Search for patterns like:
+   - "const signInSchema = z.object"
+   - "const loginSchema = z.object"
+   - "const signUpSchema = z.object"
+   - Any z.object({...}) in form files that duplicates an @bastion/auth-types schema
+
+4. UPDATE the shadcn form.tsx component if needed.
+   The Form component from shadcn uses react-hook-form. Ensure it works with the new
+   @hookform/resolvers v5. The API should be identical:
+     const form = useForm({ resolver: zodResolver(schema) })
+
+5. VERIFY all imports resolve correctly.
+   Since @bastion/auth-types is "type":"module" with NodeNext resolution, and the UI uses
+   Bundler resolution, Vite should resolve workspace:* imports through the pnpm symlink.
+   If imports fail, check that @bastion/auth-types has proper "exports" in package.json
+   or that the main/types fields are correct. You may need to import from the specific
+   subpath: import { signInRequestSchema } from '@bastion/auth-types';
+
+6. RUN FULL VALIDATION:
+   pnpm install
+   pnpm --filter @bastion/bastion-ui typecheck
+   pnpm --filter @bastion/bastion-ui lint
+   pnpm --filter @bastion/bastion-ui build
+   pnpm --filter @bastion/bastion-ui test
+
+   Fix ALL issues until every command passes. If Zod 4 introduces type incompatibilities
+   with react-hook-form, check the @hookform/resolvers docs for Zod 4 migration notes.
+
+7. VERIFY the imported schemas work correctly at runtime by ensuring existing tests still pass.
+   If any test used the local schema, update it to use the imported one.
+
+After ALL validations pass, write a brief summary of:
+- How many files were changed
+- How many local schemas were removed
+- Any Zod 4 API differences encountered

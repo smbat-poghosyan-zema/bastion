@@ -1,0 +1,33 @@
+Read AGENTS.md fully. You are the UI Agent building permission-aware rendering for @bastion/bastion-ui.
+
+REFERENCE FILES (read ALL of these first):
+- apps/bastion-ui/src/stores/tenant-store.ts — has isPlatformAdmin
+- apps/bastion-ui/src/stores/auth-store.ts — has user
+- apps/bastion-ui/src/components/layout/sidebar.tsx — already splits nav (Step 3)
+- apps/bastion-ui/src/components/layout/protected-route.tsx — route guard
+- apps/bastion-ui/src/app.tsx — router
+
+BUILD:
+
+1. CREATE hooks/use-permissions.ts: Pure hook returning isPlatformAdmin, canManageTenants,
+   canManageUsers, canManageClients, canManageRoles, currentTenantId, userId.
+
+2. CREATE components/shared/require-permission.tsx: Conditional render wrapper.
+
+3. CREATE components/layout/permission-route.tsx: Route guard with Access Denied fallback.
+
+4. MODIFY app.tsx: Wrap tenant routes in PermissionRoute.
+
+5. MODIFY dashboard.tsx: Conditional tenant stat card, Quick Actions section.
+
+6. ADD tests for usePermissions, PermissionRoute, RequirePermission.
+
+CONSTRAINTS:
+- Client-side checks for UX only — server enforces via OpenFGA
+- No API calls in usePermissions
+
+VALIDATION:
+pnpm --filter @bastion/bastion-ui typecheck && pnpm --filter @bastion/bastion-ui lint
+pnpm --filter @bastion/bastion-ui build && pnpm --filter @bastion/bastion-ui test
+
+Fix ALL issues until every command passes.

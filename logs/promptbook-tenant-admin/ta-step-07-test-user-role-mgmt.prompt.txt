@@ -1,0 +1,62 @@
+You are the QA Agent. Use your browser tool to test the Bastion UI.
+Base URL: http://localhost:5173
+
+Read AGENTS.md before starting.
+
+TEST CASE: As the tenant admin from Step 6, create a user, create a role, assign the role to
+the user, and verify the management features work within the tenant context.
+
+PRECONDITION: Signed in as "Acme Admin" (acme@test.dev) from Step 6. Tenant is "Acme Corp".
+
+STEPS:
+1. Navigate to http://localhost:5173/admin/users
+   → VERIFY: Users list page loads
+   → VERIFY: At least 1 user visible (the admin user acme@test.dev)
+
+2. Click "Create User" button
+   → VERIFY: User creation form appears
+   Fill in:
+   - Email: member@acme.dev
+   - Password: Member123!
+   - Display Name: Team Member
+   Click submit / create
+   → VERIFY: Success message or toast
+   → VERIFY: Redirected to user list or user detail
+
+3. Navigate to http://localhost:5173/admin/users
+   → VERIFY: Users list now shows 2 users (Acme Admin + Team Member)
+   → VERIFY: member@acme.dev is visible in the list
+
+4. Navigate to http://localhost:5173/admin/roles
+   → VERIFY: Roles list page loads
+
+5. Click "Create Role" button
+   → VERIFY: Role creation form appears
+   Fill in:
+   - Name: editor
+   - Description: Can edit resources within the organization
+   Click submit / create
+   → VERIFY: Success message
+   → VERIFY: "editor" role appears in the roles list
+
+6. Navigate back to users list, click on "Team Member" (member@acme.dev)
+   → VERIFY: User detail page loads with user info
+
+7. Find the role assignment section (may be a tab, dropdown, or button)
+   Assign the "editor" role to this user
+   → VERIFY: Success message
+   → VERIFY: The "editor" role appears on the user's detail page
+
+8. Navigate back to http://localhost:5173/admin/users
+   → VERIFY: Users list still shows 2 users
+   → VERIFY: No errors or permission issues
+
+IF ANY STEP FAILS:
+1. Take a screenshot
+2. Check auth-server logs for request/response details
+3. Check browser console for errors
+4. If 403: check OpenFGA tuples — acme@test.dev should have admin → tenant:{acmeTenantId}
+5. Fix code, validate, restart if needed, re-test
+
+DONE WHEN: Created user member@acme.dev, created role "editor", assigned role to user,
+users list shows 2 users, role visible on user detail.

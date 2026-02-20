@@ -1,0 +1,86 @@
+Read AGENTS.md. You are the UI Agent building login and authentication pages for @bastion/bastion-ui.
+
+The auth store, api client, services, layouts, and routing are already set up.
+You are implementing the actual page components and forms.
+
+Zod schemas available from @bastion/auth-types:
+  signInRequestSchema: { email: string().email(), password: string().min(1) }
+  signUpRequestSchema: { email: string().email(), password: string().min(12).max(128), displayName: string().min(1).max(255) }
+
+BUILD:
+
+1. src/components/forms/sign-in-form.tsx:
+   - Use React Hook Form with @hookform/resolvers/zod + signInRequestSchema.
+   - Fields: email (Input type="email"), password (Input type="password" with show/hide toggle).
+   - Submit button with loading state.
+   - On submit: call useAuth().signIn(email, password).
+   - If auth store mfaPending is set after signIn, navigate to /mfa/challenge.
+   - If success (isAuthenticated), navigate to /admin/dashboard.
+   - On error: show toast with error message.
+   - Links: "Forgot password?" → /password-reset, "Create account" → /sign-up.
+   - Style: shadcn form components (FormField, FormItem, FormLabel, FormControl, FormMessage).
+
+2. src/pages/auth/sign-in.tsx:
+   - If already authenticated, redirect to /admin/dashboard.
+   - Render Card with CardHeader (title: "Sign in to Bastion", description: "Enter your credentials").
+   - Render SignInForm inside CardContent.
+
+3. src/components/forms/sign-up-form.tsx:
+   - React Hook Form with signUpRequestSchema + additional confirmPassword field (local-only validation).
+   - Fields: displayName, email, password, confirmPassword.
+   - Validate confirmPassword matches password using .refine().
+   - On submit: call useAuth().signUp(email, password, displayName). Navigate to /admin/dashboard.
+   - Link: "Already have an account?" → /sign-in.
+
+4. src/pages/auth/sign-up.tsx:
+   - Card with title "Create an account", description "Get started with Bastion".
+   - Render SignUpForm.
+
+5. src/components/forms/password-reset-request-form.tsx:
+   - Single email field. On submit: call requestPasswordReset from auth-api service.
+   - ALWAYS show success message regardless of result (prevents email enumeration).
+   - After submit: show "Check your email" message with link back to /sign-in.
+
+6. src/pages/auth/password-reset-request.tsx:
+   - Card with title "Reset your password", description "Enter your email to receive a reset link".
+   - Render PasswordResetRequestForm.
+
+7. src/components/forms/password-reset-confirm-form.tsx:
+   - Read token from URL search params (?token=xxx).
+   - Fields: newPassword, confirmPassword.
+   - On submit: call confirmPasswordReset(token, newPassword) from auth-api service.
+   - On success: navigate to /sign-in with toast "Password reset successfully".
+   - If no token in URL: show error message.
+
+8. src/pages/auth/password-reset-confirm.tsx:
+   - Card with title "Set new password".
+   - Render PasswordResetConfirmForm.
+
+9. src/pages/auth/email-verify.tsx:
+   - Read token from URL search params.
+   - On mount: call verifyEmail(token) from auth-api service.
+   - Show loading spinner while processing.
+   - On success: show checkmark + "Email verified!" + link to /sign-in.
+   - On failure: show error + link to /sign-in.
+
+10. src/pages/not-found.tsx:
+    - 404 page with "Page not found" message and link to go home.
+
+11. TESTS (using MSW + @testing-library/react):
+    - src/tests/integration/sign-in.test.tsx:
+      - Render SignInPage, fill email + password, submit, verify navigation to dashboard.
+      - Test validation: empty fields show errors.
+      - Test MFA redirect: mock signIn returning mfaRequired, verify navigation to /mfa/challenge.
+      - Test error: mock signIn returning 401, verify toast shown.
+    - src/tests/integration/sign-up.test.tsx:
+      - Render SignUpPage, fill all fields, submit, verify navigation.
+      - Test password mismatch shows error.
+    - src/tests/unit/components/sign-in-form.test.tsx: test form validation behavior.
+
+After creating everything:
+  pnpm --filter @bastion/bastion-ui typecheck
+  pnpm --filter @bastion/bastion-ui lint
+  pnpm --filter @bastion/bastion-ui build
+  pnpm --filter @bastion/bastion-ui test
+
+Fix ALL issues until every command passes.

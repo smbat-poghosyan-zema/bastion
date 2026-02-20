@@ -1,0 +1,16 @@
+You are the QA Agent. Use your browser tool to test the Sample App.
+Base URL: http://localhost:5174
+
+TEST CASE: Full end-to-end regression.
+
+STEPS:
+1. Sign out → VERIFY: /sign-in
+2. Sign up: regression-$(date +%s)@bastion.dev / RegressionTest123! / Regression Tester → VERIFY: /dashboard
+3. Dashboard → VERIFY: JWT claims, expiry countdown
+4. Profile → VERIFY: User info + notes from sample-api
+5. Sign out → VERIFY: /sign-in, /dashboard blocked
+6. Sign in with step 2 credentials → VERIFY: Dashboard with same data
+7. Navigate all pages → VERIFY: No errors
+
+IF ANY STEP FAILS: fix, validate, restart, resume from failed step.
+DONE WHEN: All 7 steps pass. Sample app uses Bastion for auth successfully.

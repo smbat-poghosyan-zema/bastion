@@ -1,0 +1,79 @@
+{
+  "ta-step-01-register-tenant": {
+    "status": "done",
+    "updated_at": "2026-02-17T22:33:03.891416",
+    "started_at": "2026-02-17T22:22:25.064099",
+    "pid": "100296",
+    "finished_at": "2026-02-17T22:33:03.891430"
+  },
+  "ta-step-02-signup-redesign": {
+    "status": "done",
+    "updated_at": "2026-02-17T22:47:54.273043",
+    "started_at": "2026-02-17T22:44:22.944677",
+    "pid": "161086",
+    "finished_at": "2026-02-17T22:47:54.273050"
+  },
+  "ta-step-03-isolation-tests": {
+    "status": "done",
+    "updated_at": "2026-02-17T22:51:05.898910",
+    "started_at": "2026-02-17T22:47:54.348988",
+    "pid": "176568",
+    "finished_at": "2026-02-17T22:51:05.898920"
+  },
+  "ta-step-04-onboarding-polish": {
+    "status": "done",
+    "updated_at": "2026-02-17T23:02:35.837930",
+    "started_at": "2026-02-17T22:51:06.000964",
+    "pid": "185964",
+    "finished_at": "2026-02-17T23:02:35.837936"
+  },
+  "ta-step-05-regression-polish": {
+    "status": "done",
+    "updated_at": "2026-02-17T23:12:15.963468",
+    "started_at": "2026-02-17T23:02:35.904638",
+    "pid": "222503",
+    "finished_at": "2026-02-17T23:12:15.963474"
+  },
+  "ta-step-06-test-registration": {
+    "status": "done",
+    "updated_at": "2026-02-17T23:14:27.632852",
+    "started_at": "2026-02-17T23:12:22.016024",
+    "pid": "274360",
+    "finished_at": "2026-02-17T23:14:27.632860"
+  },
+  "ta-step-07-test-user-role-mgmt": {
+    "status": "done",
+    "updated_at": "2026-02-17T23:20:22.784984",
+    "started_at": "2026-02-17T23:14:27.706309",
+    "pid": "280692",
+    "finished_at": "2026-02-17T23:20:22.784990"
+  },
+  "ta-step-08-test-client-creation": {
+    "status": "done",
+    "updated_at": "2026-02-17T23:29:03.799399",
+    "started_at": "2026-02-17T23:20:22.847726",
+    "pid": "295246",
+    "finished_at": "2026-02-17T23:29:03.799406"
+  },
+  "ta-step-09-test-wizard": {
+    "status": "done",
+    "updated_at": "2026-02-17T23:36:58.192513",
+    "started_at": "2026-02-17T23:29:03.864147",
+    "pid": "316758",
+    "finished_at": "2026-02-17T23:36:58.192519"
+  },
+  "ta-step-10-test-permission-isolation": {
+    "status": "done",
+    "updated_at": "2026-02-17T23:48:17.814815",
+    "started_at": "2026-02-17T23:36:58.254670",
+    "pid": "336331",
+    "finished_at": "2026-02-17T23:48:17.814820"
+  },
+  "ta-step-11-test-full-integration": {
+    "status": "done",
+    "updated_at": "2026-02-17T23:52:53.461926",
+    "started_at": "2026-02-17T23:48:17.902005",
+    "pid": "365541",
+    "finished_at": "2026-02-17T23:52:53.461932"
+  }
+}

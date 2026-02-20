@@ -1,0 +1,3241 @@
+openapi: 3.1.0
+info:
+  title: Bastion API
+  version: 0.0.0
+  summary: Bastion authentication and authorization API
+  description: >-
+    Self-hosted, cloud-agnostic, multi-tenant Authentication and Authorization
+    API for Bastion.
+  license:
+    name: MIT
+    identifier: MIT
+servers:
+  - url: /api/v1
+tags:
+  - name: Authentication
+    description: OAuth2/OIDC and user-facing authentication flows.
+  - name: Sign In/Up
+    description: End-user account lifecycle endpoints.
+  - name: MFA
+    description: Multi-factor authentication endpoints.
+  - name: Sessions
+    description: Active session management endpoints.
+  - name: Admin Users
+    description: Administrative user management.
+  - name: Admin Tenants
+    description: Administrative tenant management.
+  - name: Admin Clients
+    description: Administrative OAuth client management.
+  - name: Admin Roles/Permissions
+    description: Administrative RBAC management.
+  - name: Social Auth
+    description: Social sign-in and account linking via external identity providers.
+  - name: Health
+    description: Service health checks.
+security: []
+paths:
+  /auth/authorize:
+    post:
+      tags:
+        - Authentication
+      operationId: postAuthAuthorize
+      summary: Start authorization code flow
+      parameters:
+        - $ref: '#/components/parameters/XTenantId'
+        - $ref: '#/components/parameters/XRequestId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AuthorizeRequest'
+      responses:
+        '200':
+          description: Authorization code issued.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthorizationCodeResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /auth/token:
+    post:
+      tags:
+        - Authentication
+      operationId: postAuthToken
+      summary: Exchange authorization artifacts for tokens
+      parameters:
+        - $ref: '#/components/parameters/XTenantId'
+        - $ref: '#/components/parameters/XRequestId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TokenRequest'
+      responses:
+        '200':
+          description: Token exchange successful.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TokenResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /auth/revoke:
+    post:
+      tags:
+        - Authentication
+      operationId: postAuthRevoke
+      summary: Revoke an access or refresh token
+      security:
+        - bearerAuth: []
+          dpopAuth: []
+        - cookieAuth: []
+      parameters:
+        - $ref: '#/components/parameters/XTenantId'
+        - $ref: '#/components/parameters/XRequestId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RevokeTokenRequest'
+      responses:
+        '204':
+          description: Token revoked.
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /auth/userinfo:
+    get:
+      tags:
+        - Authentication
+      operationId: getAuthUserinfo
+      summary: Return OIDC UserInfo claims
+      security:
+        - bearerAuth: []
+          dpopAuth: []
+        - cookieAuth: []
+      parameters:
+        - $ref: '#/components/parameters/XTenantId'
+        - $ref: '#/components/parameters/XRequestId'
+      responses:
+        '200':
+          description: UserInfo claims.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserInfoResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /auth/logout:
+    post:
+      tags:
+        - Authentication
+      operationId: postAuthLogout
+      summary: Revoke current login state and tokens
+      security:
+        - bearerAuth: []
+          dpopAuth: []
+        - cookieAuth: []
+      parameters:
+        - $ref: '#/components/parameters/XTenantId'
+        - $ref: '#/components/parameters/XRequestId'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LogoutRequest'
+      responses:
+        '204':
+          description: Logout completed.
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /auth/.well-known/openid-configuration:
+    get:
+      tags:
+        - Authentication
+      operationId: getAuthOpenIdConfiguration
+      summary: Return OIDC discovery metadata
+      responses:
+        '200':
+          description: OpenID Connect discovery document.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OpenIdConfiguration'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /auth/.well-known/jwks.json:
+    get:
+      tags:
+        - Authentication
+      operationId: getAuthJwks
+      summary: Return JSON Web Key Set
+      responses:
+        '200':
+          description: JWK set for token verification.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JwksResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /auth/sign-in:
+    post:
+      tags:
+        - Sign In/Up
+      operationId: postAuthSignIn
+      summary: Authenticate a user
+      parameters:
+        - $ref: '#/components/parameters/XTenantId'
+        - $ref: '#/components/parameters/XRequestId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SignInRequest'
+      responses:
+        '200':
+          description: Authentication result.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SignInResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /auth/sign-up:
+    post:
+      tags:
+        - Sign In/Up
+      operationId: postAuthSignUp
+      summary: Register a new user
+      parameters:
+        - $ref: '#/components/parameters/XTenantId'
+        - $ref: '#/components/parameters/XRequestId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SignUpRequest'
+      responses:
+        '201':
+          description: User registered.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SingleUserResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /auth/forgot-password:
+    post:
+      tags:
+        - Sign In/Up
+      operationId: postAuthForgotPassword
+      summary: Start password reset flow
+      parameters:
+        - $ref: '#/components/parameters/XTenantId'
+        - $ref: '#/components/parameters/XRequestId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ForgotPasswordRequest'
+      responses:
+        '202':
+          description: Reset flow accepted.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AcceptedResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /auth/reset-password:
+    post:
+      tags:
+        - Sign In/Up
+      operationId: postAuthResetPassword
+      summary: Reset password using reset token
+      parameters:
+        - $ref: '#/components/parameters/XTenantId'
+        - $ref: '#/components/parameters/XRequestId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ResetPasswordRequest'
+      responses:
+        '204':
+          description: Password reset successful.
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /auth/verify-email:
+    post:
+      tags:
+        - Sign In/Up
+      operationId: postAuthVerifyEmail
+      summary: Verify email ownership token
+      parameters:
+        - $ref: '#/components/parameters/XTenantId'
+        - $ref: '#/components/parameters/XRequestId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VerifyEmailRequest'
+      responses:
+        '204':
+          description: Email verified.
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /mfa/totp/enroll:
+    post:
+      tags:
+        - MFA
+      operationId: postMfaTotpEnroll
+      summary: Start TOTP enrollment
+      security:
+        - bearerAuth: []
+          dpopAuth: []
+        - cookieAuth: []
+      parameters:
+        - $ref: '#/components/parameters/XTenantId'
+        - $ref: '#/components/parameters/XRequestId'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TotpEnrollRequest'
+      responses:
+        '200':
+          description: TOTP secret and enrollment metadata.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TotpEnrollResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /mfa/totp/verify:
+    post:
+      tags:
+        - MFA
+      operationId: postMfaTotpVerify
+      summary: Verify and activate a TOTP enrollment
+      security:
+        - bearerAuth: []
+          dpopAuth: []
+        - cookieAuth: []
+      parameters:
+        - $ref: '#/components/parameters/XTenantId'
+        - $ref: '#/components/parameters/XRequestId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TotpVerifyRequest'
+      responses:
+        '200':
+          description: TOTP verification result.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TotpVerifyResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /mfa/webauthn/register/options:
+    post:
+      tags:
+        - MFA
+      operationId: postMfaWebauthnRegisterOptions
+      summary: Generate WebAuthn registration options
+      security:
+        - bearerAuth: []
+          dpopAuth: []
+        - cookieAuth: []
+      parameters:
+        - $ref: '#/components/parameters/XTenantId'
+        - $ref: '#/components/parameters/XRequestId'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WebAuthnRegisterOptionsRequest'
+      responses:
+        '200':
+          description: Registration options generated.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WebAuthnPublicKeyCredentialCreationOptions'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /mfa/webauthn/register/verify:
+    post:
+      tags:
+        - MFA
+      operationId: postMfaWebauthnRegisterVerify
+      summary: Verify WebAuthn registration attestation
+      security:
+        - bearerAuth: []
+          dpopAuth: []
+        - cookieAuth: []
+      parameters:
+        - $ref: '#/components/parameters/XTenantId'
+        - $ref: '#/components/parameters/XRequestId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WebAuthnRegisterVerifyRequest'
+      responses:
+        '200':
+          description: Registration verification result.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WebAuthnRegisterVerifyResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /mfa/webauthn/authenticate/options:
+    post:
+      tags:
+        - MFA
+      operationId: postMfaWebauthnAuthenticateOptions
+      summary: Generate WebAuthn authentication options
+      parameters:
+        - $ref: '#/components/parameters/XTenantId'
+        - $ref: '#/components/parameters/XRequestId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WebAuthnAuthenticateOptionsRequest'
+      responses:
+        '200':
+          description: Authentication options generated.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WebAuthnPublicKeyCredentialRequestOptions'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /mfa/webauthn/authenticate/verify:
+    post:
+      tags:
+        - MFA
+      operationId: postMfaWebauthnAuthenticateVerify
+      summary: Verify WebAuthn authentication assertion
+      parameters:
+        - $ref: '#/components/parameters/XTenantId'
+        - $ref: '#/components/parameters/XRequestId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WebAuthnAuthenticateVerifyRequest'
+      responses:
+        '200':
+          description: Authentication verification result.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WebAuthnAuthenticateVerifyResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /mfa/backup-codes/regenerate:
+    post:
+      tags:
+        - MFA
+      operationId: postMfaBackupCodesRegenerate
+      summary: Regenerate backup recovery codes
+      security:
+        - bearerAuth: []
+          dpopAuth: []
+        - cookieAuth: []
+      parameters:
+        - $ref: '#/components/parameters/XTenantId'
+        - $ref: '#/components/parameters/XRequestId'
+      responses:
+        '200':
+          description: Backup codes regenerated.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BackupCodesResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /sessions:
+    get:
+      tags:
+        - Sessions
+      operationId: getSessions
+      summary: List active sessions for current user
+      security:
+        - bearerAuth: []
+          dpopAuth: []
+        - cookieAuth: []
+      parameters:
+        - $ref: '#/components/parameters/XTenantId'
+        - $ref: '#/components/parameters/XRequestId'
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: Session list.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedSessionsResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+    delete:
+      tags:
+        - Sessions
+      operationId: deleteSessions
+      summary: Revoke all sessions for current user
+      security:
+        - bearerAuth: []
+          dpopAuth: []
+        - cookieAuth: []
+      parameters:
+        - $ref: '#/components/parameters/XTenantId'
+        - $ref: '#/components/parameters/XRequestId'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DeleteSessionsRequest'
+      responses:
+        '204':
+          description: Sessions revoked.
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /sessions/{sessionId}:
+    delete:
+      tags:
+        - Sessions
+      operationId: deleteSessionById
+      summary: Revoke a single session
+      security:
+        - bearerAuth: []
+          dpopAuth: []
+        - cookieAuth: []
+      parameters:
+        - $ref: '#/components/parameters/SessionId'
+        - $ref: '#/components/parameters/XTenantId'
+        - $ref: '#/components/parameters/XRequestId'
+      responses:
+        '204':
+          description: Session revoked.
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /auth/social/authorize:
+    post:
+      tags:
+        - Social Auth
+      operationId: postSocialAuthorize
+      summary: Initiate social sign-in flow
+      description: >-
+        Initiates an OAuth authorization flow for the specified social provider.
+        Returns a redirect URL to the external identity provider.
+      parameters:
+        - $ref: '#/components/parameters/XTenantId'
+        - $ref: '#/components/parameters/XRequestId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SocialAuthorizeRequest'
+      responses:
+        '200':
+          description: Authorization URL generated successfully.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SocialAuthorizeResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /auth/social/callback:
+    get:
+      tags:
+        - Social Auth
+      operationId: getSocialCallback
+      summary: Handle social provider callback
+      description: >-
+        Receives the authorization code from the external identity provider via
+        Google OAuth. Exchanges the code for tokens, finds or creates the user, and
+        redirects to the UI with a single-use ticket.
+      parameters:
+        - name: code
+          in: query
+          required: true
+          schema:
+            type: string
+        - name: state
+          in: query
+          required: true
+          schema:
+            type: string
+      responses:
+        '302':
+          description: Redirect to UI with ticket parameter.
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /auth/social/exchange-ticket:
+    post:
+      tags:
+        - Social Auth
+      operationId: postSocialExchangeTicket
+      summary: Exchange social auth ticket for tokens
+      description: >-
+        Exchanges a single-use ticket (received from the callback redirect) for
+        access and refresh tokens.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SocialExchangeTicketRequest'
+      responses:
+        '200':
+          description: Tokens issued successfully.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TokenResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /auth/social/accounts:
+    get:
+      tags:
+        - Social Auth
+      operationId: getSocialAccounts
+      summary: List linked social accounts
+      description: >-
+        Returns all social accounts linked to the currently authenticated user.
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Linked accounts retrieved successfully.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LinkedAccountsResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /auth/social/accounts/{accountId}:
+    delete:
+      tags:
+        - Social Auth
+      operationId: deleteSocialAccount
+      summary: Unlink a social account
+      description: >-
+        Removes a linked social account from the currently authenticated user.
+        Fails if it is the user's only authentication method.
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: accountId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Account unlinked successfully.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                required:
+                  - success
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /admin/users:
+    get:
+      tags:
+        - Admin Users
+      operationId: getAdminUsers
+      summary: List users in tenant
+      security:
+        - adminAuth: []
+      parameters:
+        - $ref: '#/components/parameters/XTenantId'
+        - $ref: '#/components/parameters/XRequestId'
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/SortBy'
+        - $ref: '#/components/parameters/SortOrder'
+      responses:
+        '200':
+          description: User list.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedUsersResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+    post:
+      tags:
+        - Admin Users
+      operationId: postAdminUsers
+      summary: Create user
+      security:
+        - adminAuth: []
+      parameters:
+        - $ref: '#/components/parameters/XTenantId'
+        - $ref: '#/components/parameters/XRequestId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AdminCreateUserRequest'
+      responses:
+        '201':
+          description: User created.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SingleUserResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /admin/users/{userId}:
+    get:
+      tags:
+        - Admin Users
+      operationId: getAdminUserById
+      summary: Get user by ID
+      security:
+        - adminAuth: []
+      parameters:
+        - $ref: '#/components/parameters/UserId'
+        - $ref: '#/components/parameters/XTenantId'
+        - $ref: '#/components/parameters/XRequestId'
+      responses:
+        '200':
+          description: User details.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SingleUserResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+    patch:
+      tags:
+        - Admin Users
+      operationId: patchAdminUserById
+      summary: Update user
+      security:
+        - adminAuth: []
+      parameters:
+        - $ref: '#/components/parameters/UserId'
+        - $ref: '#/components/parameters/XTenantId'
+        - $ref: '#/components/parameters/XRequestId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AdminUpdateUserRequest'
+      responses:
+        '200':
+          description: User updated.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SingleUserResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+    delete:
+      tags:
+        - Admin Users
+      operationId: deleteAdminUserById
+      summary: Delete user
+      security:
+        - adminAuth: []
+      parameters:
+        - $ref: '#/components/parameters/UserId'
+        - $ref: '#/components/parameters/XTenantId'
+        - $ref: '#/components/parameters/XRequestId'
+      responses:
+        '204':
+          description: User deleted.
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /admin/users/{userId}/roles:
+    post:
+      tags:
+        - Admin Users
+      operationId: postAdminUserRole
+      summary: Assign role to user
+      security:
+        - adminAuth: []
+      parameters:
+        - $ref: '#/components/parameters/UserId'
+        - $ref: '#/components/parameters/XTenantId'
+        - $ref: '#/components/parameters/XRequestId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AdminAssignRoleRequest'
+      responses:
+        '204':
+          description: Role assigned.
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /admin/users/{userId}/roles/{roleId}:
+    delete:
+      tags:
+        - Admin Users
+      operationId: deleteAdminUserRole
+      summary: Revoke role from user
+      security:
+        - adminAuth: []
+      parameters:
+        - $ref: '#/components/parameters/UserId'
+        - $ref: '#/components/parameters/RoleId'
+        - $ref: '#/components/parameters/XTenantId'
+        - $ref: '#/components/parameters/XRequestId'
+      responses:
+        '204':
+          description: Role revoked.
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /admin/tenants:
+    get:
+      tags:
+        - Admin Tenants
+      operationId: getAdminTenants
+      summary: List tenants
+      security:
+        - adminAuth: []
+      parameters:
+        - $ref: '#/components/parameters/XRequestId'
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/SortBy'
+        - $ref: '#/components/parameters/SortOrder'
+      responses:
+        '200':
+          description: Tenant list.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedTenantsResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+    post:
+      tags:
+        - Admin Tenants
+      operationId: postAdminTenants
+      summary: Create tenant
+      security:
+        - adminAuth: []
+      parameters:
+        - $ref: '#/components/parameters/XRequestId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AdminCreateTenantRequest'
+      responses:
+        '201':
+          description: Tenant created.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SingleTenantResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /admin/tenants/{tenantId}:
+    get:
+      tags:
+        - Admin Tenants
+      operationId: getAdminTenantById
+      summary: Get tenant by ID
+      security:
+        - adminAuth: []
+      parameters:
+        - $ref: '#/components/parameters/TenantId'
+        - $ref: '#/components/parameters/XRequestId'
+      responses:
+        '200':
+          description: Tenant details.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SingleTenantResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+    patch:
+      tags:
+        - Admin Tenants
+      operationId: patchAdminTenantById
+      summary: Update tenant
+      security:
+        - adminAuth: []
+      parameters:
+        - $ref: '#/components/parameters/TenantId'
+        - $ref: '#/components/parameters/XRequestId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AdminUpdateTenantRequest'
+      responses:
+        '200':
+          description: Tenant updated.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SingleTenantResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+    delete:
+      tags:
+        - Admin Tenants
+      operationId: deleteAdminTenantById
+      summary: Delete tenant
+      security:
+        - adminAuth: []
+      parameters:
+        - $ref: '#/components/parameters/TenantId'
+        - $ref: '#/components/parameters/XRequestId'
+      responses:
+        '204':
+          description: Tenant deleted.
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /admin/clients:
+    get:
+      tags:
+        - Admin Clients
+      operationId: getAdminClients
+      summary: List OAuth clients
+      security:
+        - adminAuth: []
+      parameters:
+        - $ref: '#/components/parameters/XTenantId'
+        - $ref: '#/components/parameters/XRequestId'
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/SortBy'
+        - $ref: '#/components/parameters/SortOrder'
+      responses:
+        '200':
+          description: Client list.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedClientsResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+    post:
+      tags:
+        - Admin Clients
+      operationId: postAdminClients
+      summary: Create OAuth client
+      security:
+        - adminAuth: []
+      parameters:
+        - $ref: '#/components/parameters/XTenantId'
+        - $ref: '#/components/parameters/XRequestId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AdminCreateClientRequest'
+      responses:
+        '201':
+          description: Client created.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SingleClientResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /admin/clients/{clientId}:
+    get:
+      tags:
+        - Admin Clients
+      operationId: getAdminClientById
+      summary: Get OAuth client by ID
+      security:
+        - adminAuth: []
+      parameters:
+        - $ref: '#/components/parameters/ClientId'
+        - $ref: '#/components/parameters/XTenantId'
+        - $ref: '#/components/parameters/XRequestId'
+      responses:
+        '200':
+          description: Client details.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SingleClientResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+    patch:
+      tags:
+        - Admin Clients
+      operationId: patchAdminClientById
+      summary: Update OAuth client
+      security:
+        - adminAuth: []
+      parameters:
+        - $ref: '#/components/parameters/ClientId'
+        - $ref: '#/components/parameters/XTenantId'
+        - $ref: '#/components/parameters/XRequestId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AdminUpdateClientRequest'
+      responses:
+        '200':
+          description: Client updated.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SingleClientResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+    delete:
+      tags:
+        - Admin Clients
+      operationId: deleteAdminClientById
+      summary: Delete OAuth client
+      security:
+        - adminAuth: []
+      parameters:
+        - $ref: '#/components/parameters/ClientId'
+        - $ref: '#/components/parameters/XTenantId'
+        - $ref: '#/components/parameters/XRequestId'
+      responses:
+        '204':
+          description: Client deleted.
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /admin/roles:
+    get:
+      tags:
+        - Admin Roles/Permissions
+      operationId: getAdminRoles
+      summary: List roles
+      security:
+        - adminAuth: []
+      parameters:
+        - $ref: '#/components/parameters/XTenantId'
+        - $ref: '#/components/parameters/XRequestId'
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/SortBy'
+        - $ref: '#/components/parameters/SortOrder'
+      responses:
+        '200':
+          description: Role list.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedRolesResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+    post:
+      tags:
+        - Admin Roles/Permissions
+      operationId: postAdminRoles
+      summary: Create role
+      security:
+        - adminAuth: []
+      parameters:
+        - $ref: '#/components/parameters/XTenantId'
+        - $ref: '#/components/parameters/XRequestId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AdminCreateRoleRequest'
+      responses:
+        '201':
+          description: Role created.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SingleRoleResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /admin/roles/{roleId}:
+    get:
+      tags:
+        - Admin Roles/Permissions
+      operationId: getAdminRoleById
+      summary: Get role by ID
+      security:
+        - adminAuth: []
+      parameters:
+        - $ref: '#/components/parameters/RoleId'
+        - $ref: '#/components/parameters/XTenantId'
+        - $ref: '#/components/parameters/XRequestId'
+      responses:
+        '200':
+          description: Role details.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SingleRoleResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+    patch:
+      tags:
+        - Admin Roles/Permissions
+      operationId: patchAdminRoleById
+      summary: Update role
+      security:
+        - adminAuth: []
+      parameters:
+        - $ref: '#/components/parameters/RoleId'
+        - $ref: '#/components/parameters/XTenantId'
+        - $ref: '#/components/parameters/XRequestId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AdminUpdateRoleRequest'
+      responses:
+        '200':
+          description: Role updated.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SingleRoleResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+    delete:
+      tags:
+        - Admin Roles/Permissions
+      operationId: deleteAdminRoleById
+      summary: Delete role
+      security:
+        - adminAuth: []
+      parameters:
+        - $ref: '#/components/parameters/RoleId'
+        - $ref: '#/components/parameters/XTenantId'
+        - $ref: '#/components/parameters/XRequestId'
+      responses:
+        '204':
+          description: Role deleted.
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /admin/permissions:
+    get:
+      tags:
+        - Admin Roles/Permissions
+      operationId: getAdminPermissions
+      summary: List permissions
+      security:
+        - adminAuth: []
+      parameters:
+        - $ref: '#/components/parameters/XTenantId'
+        - $ref: '#/components/parameters/XRequestId'
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/SortBy'
+        - $ref: '#/components/parameters/SortOrder'
+      responses:
+        '200':
+          description: Permission list.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedPermissionsResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+    post:
+      tags:
+        - Admin Roles/Permissions
+      operationId: postAdminPermissions
+      summary: Create permission
+      security:
+        - adminAuth: []
+      parameters:
+        - $ref: '#/components/parameters/XTenantId'
+        - $ref: '#/components/parameters/XRequestId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AdminCreatePermissionRequest'
+      responses:
+        '201':
+          description: Permission created.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SinglePermissionResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /admin/permissions/{permissionId}:
+    get:
+      tags:
+        - Admin Roles/Permissions
+      operationId: getAdminPermissionById
+      summary: Get permission by ID
+      security:
+        - adminAuth: []
+      parameters:
+        - $ref: '#/components/parameters/PermissionId'
+        - $ref: '#/components/parameters/XTenantId'
+        - $ref: '#/components/parameters/XRequestId'
+      responses:
+        '200':
+          description: Permission details.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SinglePermissionResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+    patch:
+      tags:
+        - Admin Roles/Permissions
+      operationId: patchAdminPermissionById
+      summary: Update permission
+      security:
+        - adminAuth: []
+      parameters:
+        - $ref: '#/components/parameters/PermissionId'
+        - $ref: '#/components/parameters/XTenantId'
+        - $ref: '#/components/parameters/XRequestId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AdminUpdatePermissionRequest'
+      responses:
+        '200':
+          description: Permission updated.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SinglePermissionResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+    delete:
+      tags:
+        - Admin Roles/Permissions
+      operationId: deleteAdminPermissionById
+      summary: Delete permission
+      security:
+        - adminAuth: []
+      parameters:
+        - $ref: '#/components/parameters/PermissionId'
+        - $ref: '#/components/parameters/XTenantId'
+        - $ref: '#/components/parameters/XRequestId'
+      responses:
+        '204':
+          description: Permission deleted.
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /health:
+    get:
+      tags:
+        - Health
+      operationId: getHealth
+      summary: Liveness health check
+      responses:
+        '200':
+          description: Service is alive.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HealthResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+
+  /health/ready:
+    get:
+      tags:
+        - Health
+      operationId: getHealthReady
+      summary: Readiness health check
+      responses:
+        '200':
+          description: Service and dependencies are ready.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReadyResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: Access token bearer authentication.
+    dpopAuth:
+      type: apiKey
+      in: header
+      name: DPoP
+      description: DPoP proof JWT bound to bearer access token.
+    cookieAuth:
+      type: apiKey
+      in: cookie
+      name: bastion_session
+      description: HttpOnly session cookie authentication.
+    adminAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: Admin-scoped bearer token required for admin routes.
+
+  parameters:
+    XTenantId:
+      name: x-tenant-id
+      in: header
+      required: false
+      description: Tenant context identifier.
+      schema:
+        type: string
+        format: uuid
+    XRequestId:
+      name: x-request-id
+      in: header
+      required: false
+      description: Caller-provided request identifier.
+      schema:
+        type: string
+        minLength: 1
+        maxLength: 128
+    Page:
+      name: page
+      in: query
+      required: false
+      description: Page number (1-based).
+      schema:
+        type: integer
+        minimum: 1
+        default: 1
+    Limit:
+      name: limit
+      in: query
+      required: false
+      description: Items per page.
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 100
+        default: 20
+    SortBy:
+      name: sortBy
+      in: query
+      required: false
+      description: Sort field.
+      schema:
+        type: string
+        minLength: 1
+        default: createdAt
+    SortOrder:
+      name: sortOrder
+      in: query
+      required: false
+      description: Sort direction.
+      schema:
+        type: string
+        enum:
+          - asc
+          - desc
+        default: desc
+    UserId:
+      name: userId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    TenantId:
+      name: tenantId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    ClientId:
+      name: clientId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    RoleId:
+      name: roleId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    PermissionId:
+      name: permissionId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    SessionId:
+      name: sessionId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+
+  responses:
+    BadRequest:
+      description: Bad request.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    Unauthorized:
+      description: Authentication failed.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    Forbidden:
+      description: Authorization failed.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    NotFound:
+      description: Resource not found.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    Conflict:
+      description: State conflict.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    TooManyRequests:
+      description: Rate limit exceeded.
+      headers:
+        Retry-After:
+          description: Seconds until retry.
+          schema:
+            type: integer
+            minimum: 1
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    InternalServerError:
+      description: Internal server error.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    ServiceUnavailable:
+      description: Dependency unavailable.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+
+  schemas:
+    ErrorDetail:
+      type: object
+      additionalProperties: false
+      required:
+        - field
+        - message
+      properties:
+        field:
+          type: string
+        message:
+          type: string
+
+    BastionError:
+      type: object
+      additionalProperties: false
+      required:
+        - code
+        - message
+        - statusCode
+      properties:
+        code:
+          type: string
+          minLength: 1
+        message:
+          type: string
+          minLength: 1
+        statusCode:
+          type: integer
+          minimum: 400
+          maximum: 599
+        details:
+          type: array
+          items:
+            $ref: '#/components/schemas/ErrorDetail'
+        retryAfter:
+          type: integer
+          minimum: 1
+
+    ErrorResponse:
+      type: object
+      additionalProperties: false
+      required:
+        - error
+      properties:
+        error:
+          $ref: '#/components/schemas/BastionError'
+
+    PaginationMeta:
+      type: object
+      additionalProperties: false
+      required:
+        - page
+        - limit
+        - total
+        - totalPages
+      properties:
+        page:
+          type: integer
+          minimum: 1
+        limit:
+          type: integer
+          minimum: 1
+        total:
+          type: integer
+          minimum: 0
+        totalPages:
+          type: integer
+          minimum: 0
+
+    User:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - email
+        - emailVerified
+        - displayName
+        - avatarUrl
+        - status
+        - tenantId
+        - metadata
+        - createdAt
+        - updatedAt
+      properties:
+        id:
+          type: string
+          format: uuid
+        email:
+          type: string
+          format: email
+        emailVerified:
+          type: boolean
+        displayName:
+          type: string
+          minLength: 1
+          maxLength: 255
+        avatarUrl:
+          type:
+            - string
+            - 'null'
+          format: uri
+        status:
+          type: string
+          enum:
+            - active
+            - inactive
+            - suspended
+            - deleted
+        tenantId:
+          type: string
+          format: uuid
+        metadata:
+          type: object
+          additionalProperties: true
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+
+    TenantSettings:
+      type: object
+      additionalProperties: false
+      required:
+        - features
+      properties:
+        features:
+          type: object
+          additionalProperties:
+            type: boolean
+
+    Tenant:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - name
+        - slug
+        - plan
+        - settings
+        - createdAt
+        - updatedAt
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+          minLength: 1
+          maxLength: 255
+        slug:
+          type: string
+          minLength: 1
+          maxLength: 63
+          pattern: '^[a-z0-9]+(?:-[a-z0-9]+)*$'
+        plan:
+          type: string
+          enum:
+            - free
+            - starter
+            - pro
+            - enterprise
+        settings:
+          $ref: '#/components/schemas/TenantSettings'
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+
+    Session:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - userId
+        - tenantId
+        - ipAddress
+        - userAgent
+        - expiresAt
+        - createdAt
+        - lastActiveAt
+      properties:
+        id:
+          type: string
+          format: uuid
+        userId:
+          type: string
+          format: uuid
+        tenantId:
+          type: string
+          format: uuid
+        ipAddress:
+          type: string
+          minLength: 1
+        userAgent:
+          type: string
+          maxLength: 1024
+        expiresAt:
+          type: string
+          format: date-time
+        createdAt:
+          type: string
+          format: date-time
+        lastActiveAt:
+          type: string
+          format: date-time
+
+    ClientAppSettings:
+      type: object
+      additionalProperties: false
+      required:
+        - refreshTokenEnabled
+        - refreshTokenTTL
+        - accessTokenTTL
+        - dpopRequired
+        - mfaRequired
+        - allowedGrantTypes
+      properties:
+        refreshTokenEnabled:
+          type: boolean
+          default: true
+        refreshTokenTTL:
+          type: integer
+          minimum: 1
+          default: 604800
+        accessTokenTTL:
+          type: integer
+          minimum: 1
+          default: 900
+        dpopRequired:
+          type: boolean
+          default: false
+        mfaRequired:
+          type: boolean
+          default: false
+        allowedGrantTypes:
+          type: array
+          items:
+            type: string
+            enum:
+              - authorization_code
+              - refresh_token
+              - client_credentials
+          default:
+            - authorization_code
+            - refresh_token
+
+    ClientApp:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - name
+        - type
+        - redirectUris
+        - allowedScopes
+        - tenantId
+        - settings
+        - createdAt
+        - updatedAt
+      properties:
+        id:
+          type: string
+          format: uuid
+        clientSecret:
+          type: string
+          minLength: 1
+        name:
+          type: string
+          minLength: 1
+          maxLength: 255
+        type:
+          type: string
+          enum:
+            - web
+            - spa
+            - mobile
+            - service
+        redirectUris:
+          type: array
+          items:
+            type: string
+            format: uri
+        allowedScopes:
+          type: array
+          items:
+            type: string
+            minLength: 1
+        tenantId:
+          type: string
+          format: uuid
+        settings:
+          $ref: '#/components/schemas/ClientAppSettings'
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+
+    Role:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - tenantId
+        - name
+        - description
+        - isSystem
+        - createdAt
+      properties:
+        id:
+          type: string
+          format: uuid
+        tenantId:
+          type: string
+          format: uuid
+        name:
+          type: string
+          minLength: 1
+          maxLength: 255
+        description:
+          type: string
+          maxLength: 1024
+        isSystem:
+          type: boolean
+        createdAt:
+          type: string
+          format: date-time
+
+    Permission:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - name
+        - description
+        - resource
+        - action
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+          minLength: 1
+          maxLength: 255
+        description:
+          type: string
+          maxLength: 1024
+        resource:
+          type: string
+          minLength: 1
+          maxLength: 255
+        action:
+          type: string
+          enum:
+            - read
+            - write
+            - delete
+            - manage
+
+    AuthorizeRequest:
+      type: object
+      additionalProperties: false
+      required:
+        - responseType
+        - clientId
+        - redirectUri
+        - scope
+        - state
+        - codeChallenge
+      properties:
+        responseType:
+          type: string
+          enum:
+            - code
+        clientId:
+          type: string
+          format: uuid
+        redirectUri:
+          type: string
+          format: uri
+        scope:
+          type: string
+          minLength: 1
+        state:
+          type: string
+          minLength: 1
+        codeChallenge:
+          type: string
+          minLength: 1
+        codeChallengeMethod:
+          type: string
+          enum:
+            - S256
+            - plain
+          default: S256
+        nonce:
+          type: string
+          minLength: 1
+
+    AuthorizationCodeResponse:
+      type: object
+      additionalProperties: false
+      required:
+        - code
+        - redirectUri
+        - state
+        - expiresIn
+      properties:
+        code:
+          type: string
+          minLength: 1
+        redirectUri:
+          type: string
+          format: uri
+        state:
+          type: string
+          minLength: 1
+        expiresIn:
+          type: integer
+          minimum: 1
+
+    TokenRequestAuthorizationCode:
+      type: object
+      additionalProperties: false
+      required:
+        - grantType
+        - code
+        - clientId
+        - redirectUri
+        - codeVerifier
+      properties:
+        grantType:
+          type: string
+          enum:
+            - authorization_code
+        code:
+          type: string
+          minLength: 1
+        clientId:
+          type: string
+          format: uuid
+        clientSecret:
+          type: string
+          minLength: 1
+        redirectUri:
+          type: string
+          format: uri
+        codeVerifier:
+          type: string
+          minLength: 1
+
+    TokenRequestRefreshToken:
+      type: object
+      additionalProperties: false
+      required:
+        - grantType
+        - refreshToken
+      properties:
+        grantType:
+          type: string
+          enum:
+            - refresh_token
+        refreshToken:
+          type: string
+          minLength: 1
+        scope:
+          type: string
+          minLength: 1
+
+    TokenRequestClientCredentials:
+      type: object
+      additionalProperties: false
+      required:
+        - grantType
+        - clientId
+        - clientSecret
+      properties:
+        grantType:
+          type: string
+          enum:
+            - client_credentials
+        clientId:
+          type: string
+          format: uuid
+        clientSecret:
+          type: string
+          minLength: 1
+        scope:
+          type: string
+          minLength: 1
+
+    TokenRequest:
+      oneOf:
+        - $ref: '#/components/schemas/TokenRequestAuthorizationCode'
+        - $ref: '#/components/schemas/TokenRequestRefreshToken'
+        - $ref: '#/components/schemas/TokenRequestClientCredentials'
+
+    TokenResponse:
+      type: object
+      additionalProperties: false
+      required:
+        - accessToken
+        - tokenType
+        - expiresIn
+      properties:
+        accessToken:
+          type: string
+          minLength: 1
+        tokenType:
+          type: string
+          enum:
+            - Bearer
+        expiresIn:
+          type: integer
+          minimum: 1
+        refreshToken:
+          type: string
+          minLength: 1
+        idToken:
+          type: string
+          minLength: 1
+        scope:
+          type: string
+          minLength: 1
+
+    RevokeTokenRequest:
+      type: object
+      additionalProperties: false
+      required:
+        - token
+      properties:
+        token:
+          type: string
+          minLength: 1
+        tokenTypeHint:
+          type: string
+          enum:
+            - refresh_token
+            - access_token
+
+    UserInfoResponse:
+      type: object
+      additionalProperties: false
+      required:
+        - sub
+        - email
+        - emailVerified
+        - displayName
+        - avatarUrl
+        - tenantId
+      properties:
+        sub:
+          type: string
+          format: uuid
+        email:
+          type: string
+          format: email
+        emailVerified:
+          type: boolean
+        displayName:
+          type: string
+        avatarUrl:
+          type:
+            - string
+            - 'null'
+          format: uri
+        tenantId:
+          type: string
+          format: uuid
+
+    LogoutRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        refreshToken:
+          type: string
+          minLength: 1
+
+    SignInRequest:
+      type: object
+      additionalProperties: false
+      required:
+        - email
+        - password
+      properties:
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+          minLength: 1
+
+    SignUpRequest:
+      type: object
+      additionalProperties: false
+      required:
+        - email
+        - password
+        - displayName
+      properties:
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+          minLength: 12
+          maxLength: 128
+        displayName:
+          type: string
+          minLength: 1
+          maxLength: 255
+
+    MfaChallengeResponse:
+      type: object
+      additionalProperties: false
+      required:
+        - mfaRequired
+        - mfaToken
+        - methods
+      properties:
+        mfaRequired:
+          type: boolean
+          enum:
+            - true
+        mfaToken:
+          type: string
+          minLength: 1
+        methods:
+          type: array
+          minItems: 1
+          items:
+            type: string
+            enum:
+              - totp
+              - webauthn
+              - backup_codes
+
+    SignInSuccessResponse:
+      allOf:
+        - $ref: '#/components/schemas/TokenResponse'
+        - type: object
+          additionalProperties: false
+          required:
+            - mfaRequired
+          properties:
+            mfaRequired:
+              type: boolean
+              enum:
+                - false
+
+    SignInResponse:
+      oneOf:
+        - $ref: '#/components/schemas/SignInSuccessResponse'
+        - $ref: '#/components/schemas/MfaChallengeResponse'
+
+    ForgotPasswordRequest:
+      type: object
+      additionalProperties: false
+      required:
+        - email
+      properties:
+        email:
+          type: string
+          format: email
+
+    ResetPasswordRequest:
+      type: object
+      additionalProperties: false
+      required:
+        - token
+        - password
+      properties:
+        token:
+          type: string
+          minLength: 1
+        password:
+          type: string
+          minLength: 12
+          maxLength: 128
+
+    VerifyEmailRequest:
+      type: object
+      additionalProperties: false
+      required:
+        - token
+      properties:
+        token:
+          type: string
+          minLength: 1
+
+    AcceptedResponse:
+      type: object
+      additionalProperties: false
+      required:
+        - accepted
+      properties:
+        accepted:
+          type: boolean
+          enum:
+            - true
+
+    TotpEnrollRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        issuer:
+          type: string
+          minLength: 1
+        accountName:
+          type: string
+          minLength: 1
+
+    TotpEnrollResponse:
+      type: object
+      additionalProperties: false
+      required:
+        - secret
+        - otpauthUri
+      properties:
+        secret:
+          type: string
+          minLength: 1
+        otpauthUri:
+          type: string
+          format: uri
+
+    TotpVerifyRequest:
+      type: object
+      additionalProperties: false
+      required:
+        - code
+      properties:
+        code:
+          type: string
+          pattern: '^[0-9]{6}$'
+        mfaToken:
+          type: string
+          minLength: 1
+
+    TotpVerifyResponse:
+      type: object
+      additionalProperties: false
+      required:
+        - verified
+      properties:
+        verified:
+          type: boolean
+
+    WebAuthnRegisterOptionsRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        displayName:
+          type: string
+          minLength: 1
+
+    WebAuthnPublicKeyCredentialCreationOptions:
+      type: object
+      description: SimpleWebAuthn registration options payload.
+      additionalProperties: true
+
+    WebAuthnRegisterVerifyRequest:
+      type: object
+      additionalProperties: false
+      required:
+        - response
+      properties:
+        response:
+          type: object
+          additionalProperties: true
+
+    WebAuthnRegisterVerifyResponse:
+      type: object
+      additionalProperties: false
+      required:
+        - verified
+      properties:
+        verified:
+          type: boolean
+
+    WebAuthnAuthenticateOptionsRequest:
+      type: object
+      additionalProperties: false
+      required:
+        - mfaToken
+      properties:
+        mfaToken:
+          type: string
+          minLength: 1
+
+    WebAuthnPublicKeyCredentialRequestOptions:
+      type: object
+      description: SimpleWebAuthn authentication options payload.
+      additionalProperties: true
+
+    WebAuthnAuthenticateVerifyRequest:
+      type: object
+      additionalProperties: false
+      required:
+        - mfaToken
+        - response
+      properties:
+        mfaToken:
+          type: string
+          minLength: 1
+        response:
+          type: object
+          additionalProperties: true
+
+    WebAuthnAuthenticateVerifyResponse:
+      allOf:
+        - $ref: '#/components/schemas/TokenResponse'
+        - type: object
+          additionalProperties: false
+          required:
+            - verified
+          properties:
+            verified:
+              type: boolean
+
+    BackupCodesResponse:
+      type: object
+      additionalProperties: false
+      required:
+        - codes
+      properties:
+        codes:
+          type: array
+          minItems: 1
+          items:
+            type: string
+            minLength: 1
+
+    DeleteSessionsRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        exceptCurrent:
+          type: boolean
+          default: true
+
+    AdminCreateUserRequest:
+      type: object
+      additionalProperties: false
+      required:
+        - email
+        - password
+        - displayName
+      properties:
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+          minLength: 12
+          maxLength: 128
+        displayName:
+          type: string
+          minLength: 1
+          maxLength: 255
+        status:
+          type: string
+          enum:
+            - active
+            - inactive
+            - suspended
+          default: active
+        emailVerified:
+          type: boolean
+          default: false
+        metadata:
+          type: object
+          additionalProperties: true
+          default: {}
+
+    AdminUpdateUserRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        email:
+          type: string
+          format: email
+        displayName:
+          type: string
+          minLength: 1
+          maxLength: 255
+        status:
+          type: string
+          enum:
+            - active
+            - inactive
+            - suspended
+            - deleted
+        emailVerified:
+          type: boolean
+        avatarUrl:
+          type:
+            - string
+            - 'null'
+          format: uri
+        metadata:
+          type: object
+          additionalProperties: true
+
+    AdminCreateTenantRequest:
+      type: object
+      additionalProperties: false
+      required:
+        - name
+        - slug
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 255
+        slug:
+          type: string
+          minLength: 1
+          maxLength: 63
+          pattern: '^[a-z0-9]+(?:-[a-z0-9]+)*$'
+        plan:
+          type: string
+          enum:
+            - free
+            - starter
+            - pro
+            - enterprise
+          default: free
+        settings:
+          $ref: '#/components/schemas/TenantSettings'
+
+    AdminUpdateTenantRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 255
+        slug:
+          type: string
+          minLength: 1
+          maxLength: 63
+          pattern: '^[a-z0-9]+(?:-[a-z0-9]+)*$'
+        plan:
+          type: string
+          enum:
+            - free
+            - starter
+            - pro
+            - enterprise
+        settings:
+          $ref: '#/components/schemas/TenantSettings'
+
+    AdminCreateClientRequest:
+      type: object
+      additionalProperties: false
+      required:
+        - name
+        - type
+        - redirectUris
+        - allowedScopes
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 255
+        type:
+          type: string
+          enum:
+            - web
+            - spa
+            - mobile
+            - service
+        redirectUris:
+          type: array
+          items:
+            type: string
+            format: uri
+        allowedScopes:
+          type: array
+          items:
+            type: string
+            minLength: 1
+        settings:
+          $ref: '#/components/schemas/ClientAppSettings'
+
+    AdminUpdateClientRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 255
+        type:
+          type: string
+          enum:
+            - web
+            - spa
+            - mobile
+            - service
+        redirectUris:
+          type: array
+          items:
+            type: string
+            format: uri
+        allowedScopes:
+          type: array
+          items:
+            type: string
+            minLength: 1
+        settings:
+          $ref: '#/components/schemas/ClientAppSettings'
+
+    AdminAssignRoleRequest:
+      type: object
+      additionalProperties: false
+      required:
+        - roleId
+      properties:
+        roleId:
+          type: string
+          format: uuid
+
+    AdminCreateRoleRequest:
+      type: object
+      additionalProperties: false
+      required:
+        - name
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 255
+        description:
+          type: string
+          maxLength: 1024
+          default: ''
+
+    AdminUpdateRoleRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 255
+        description:
+          type: string
+          maxLength: 1024
+
+    AdminCreatePermissionRequest:
+      type: object
+      additionalProperties: false
+      required:
+        - name
+        - resource
+        - action
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 255
+        description:
+          type: string
+          maxLength: 1024
+          default: ''
+        resource:
+          type: string
+          minLength: 1
+          maxLength: 255
+        action:
+          type: string
+          enum:
+            - read
+            - write
+            - delete
+            - manage
+
+    AdminUpdatePermissionRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 255
+        description:
+          type: string
+          maxLength: 1024
+        resource:
+          type: string
+          minLength: 1
+          maxLength: 255
+        action:
+          type: string
+          enum:
+            - read
+            - write
+            - delete
+            - manage
+
+    PaginatedUsersResponse:
+      type: object
+      additionalProperties: false
+      required:
+        - data
+        - pagination
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/User'
+        pagination:
+          $ref: '#/components/schemas/PaginationMeta'
+
+    SingleUserResponse:
+      type: object
+      additionalProperties: false
+      required:
+        - data
+      properties:
+        data:
+          $ref: '#/components/schemas/User'
+
+    PaginatedTenantsResponse:
+      type: object
+      additionalProperties: false
+      required:
+        - data
+        - pagination
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/Tenant'
+        pagination:
+          $ref: '#/components/schemas/PaginationMeta'
+
+    SingleTenantResponse:
+      type: object
+      additionalProperties: false
+      required:
+        - data
+      properties:
+        data:
+          $ref: '#/components/schemas/Tenant'
+
+    PaginatedClientsResponse:
+      type: object
+      additionalProperties: false
+      required:
+        - data
+        - pagination
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/ClientApp'
+        pagination:
+          $ref: '#/components/schemas/PaginationMeta'
+
+    SingleClientResponse:
+      type: object
+      additionalProperties: false
+      required:
+        - data
+      properties:
+        data:
+          $ref: '#/components/schemas/ClientApp'
+
+    PaginatedRolesResponse:
+      type: object
+      additionalProperties: false
+      required:
+        - data
+        - pagination
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/Role'
+        pagination:
+          $ref: '#/components/schemas/PaginationMeta'
+
+    SingleRoleResponse:
+      type: object
+      additionalProperties: false
+      required:
+        - data
+      properties:
+        data:
+          $ref: '#/components/schemas/Role'
+
+    PaginatedPermissionsResponse:
+      type: object
+      additionalProperties: false
+      required:
+        - data
+        - pagination
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/Permission'
+        pagination:
+          $ref: '#/components/schemas/PaginationMeta'
+
+    SinglePermissionResponse:
+      type: object
+      additionalProperties: false
+      required:
+        - data
+      properties:
+        data:
+          $ref: '#/components/schemas/Permission'
+
+    PaginatedSessionsResponse:
+      type: object
+      additionalProperties: false
+      required:
+        - data
+        - pagination
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/Session'
+        pagination:
+          $ref: '#/components/schemas/PaginationMeta'
+
+    OpenIdConfiguration:
+      type: object
+      additionalProperties: true
+      required:
+        - issuer
+        - authorization_endpoint
+        - token_endpoint
+        - jwks_uri
+      properties:
+        issuer:
+          type: string
+          format: uri
+        authorization_endpoint:
+          type: string
+          format: uri
+        token_endpoint:
+          type: string
+          format: uri
+        userinfo_endpoint:
+          type: string
+          format: uri
+        jwks_uri:
+          type: string
+          format: uri
+        revocation_endpoint:
+          type: string
+          format: uri
+        response_types_supported:
+          type: array
+          items:
+            type: string
+        subject_types_supported:
+          type: array
+          items:
+            type: string
+        id_token_signing_alg_values_supported:
+          type: array
+          items:
+            type: string
+
+    Jwk:
+      type: object
+      additionalProperties: true
+      required:
+        - kty
+      properties:
+        kty:
+          type: string
+        kid:
+          type: string
+        use:
+          type: string
+        alg:
+          type: string
+
+    JwksResponse:
+      type: object
+      additionalProperties: false
+      required:
+        - keys
+      properties:
+        keys:
+          type: array
+          items:
+            $ref: '#/components/schemas/Jwk'
+
+    HealthResponse:
+      type: object
+      additionalProperties: false
+      required:
+        - status
+        - timestamp
+      properties:
+        status:
+          type: string
+          enum:
+            - ok
+        timestamp:
+          type: string
+          format: date-time
+
+    ReadyDependency:
+      type: object
+      additionalProperties: false
+      required:
+        - status
+      properties:
+        status:
+          type: string
+          enum:
+            - up
+            - down
+        latencyMs:
+          type: number
+          minimum: 0
+
+    ReadyResponse:
+      type: object
+      additionalProperties: false
+      required:
+        - status
+        - timestamp
+        - checks
+      properties:
+        status:
+          type: string
+          enum:
+            - ready
+            - degraded
+        timestamp:
+          type: string
+          format: date-time
+        checks:
+          type: object
+          additionalProperties:
+            $ref: '#/components/schemas/ReadyDependency'
+
+    SocialProvider:
+      type: string
+      enum:
+        - google
+
+    SocialAuthorizeRequest:
+      type: object
+      additionalProperties: false
+      required:
+        - provider
+      properties:
+        provider:
+          $ref: '#/components/schemas/SocialProvider'
+        redirectUri:
+          type: string
+          format: uri
+
+    SocialAuthorizeResponse:
+      type: object
+      additionalProperties: false
+      required:
+        - redirectUrl
+      properties:
+        redirectUrl:
+          type: string
+          format: uri
+
+    SocialExchangeTicketRequest:
+      type: object
+      additionalProperties: false
+      required:
+        - ticket
+      properties:
+        ticket:
+          type: string
+          minLength: 1
+
+    LinkedSocialAccount:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - provider
+        - providerEmail
+        - createdAt
+        - lastUsedAt
+      properties:
+        id:
+          type: string
+          format: uuid
+        provider:
+          $ref: '#/components/schemas/SocialProvider'
+        providerEmail:
+          type:
+            - string
+            - 'null'
+          format: email
+        createdAt:
+          type: string
+          format: date-time
+        lastUsedAt:
+          type:
+            - string
+            - 'null'
+          format: date-time
+
+    LinkedAccountsResponse:
+      type: object
+      additionalProperties: false
+      required:
+        - accounts
+      properties:
+        accounts:
+          type: array
+          items:
+            $ref: '#/components/schemas/LinkedSocialAccount'

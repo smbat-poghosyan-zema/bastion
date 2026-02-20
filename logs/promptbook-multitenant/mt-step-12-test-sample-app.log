@@ -1,0 +1,38 @@
+---
+
+## QA Test Case Results: Cross-App Integration
+
+### STEP 1: Get Tenant ID and Client ID from bastion-ui
+- **Tenant**: Test Organization — `f1b19cb8-9a48-4a60-ad63-10f88cf017da`
+- **Client**: Sample App (SPA) — `23bf8e8f-9d0f-466a-8ffa-69a4e818b9f3`
+- **PASS** (client was created through bastion-ui after granting admin permissions)
+
+### STEP 2: Navigate to sample-app (localhost:5174)
+- Landed on `/sign-in` (was previously configured from prior session)
+- Navigated to `/setup` manually — **PASS**: Setup page rendered with config form
+
+### STEP 3: Configure sample-app with Tenant ID, Client ID, empty API URL
+- Entered Tenant ID: `f1b19cb8-9a48-4a60-ad63-10f88cf017da`
+- Entered Client ID: `23bf8e8f-9d0f-466a-8ffa-69a4e818b9f3`
+- Left API Base URL empty
+- Clicked "Save & Connect" — **PASS**: Redirected to `/sign-in`
+
+### STEP 4: Create user for this tenant
+- Created `qa-integration@bastion.dev` via bastion-ui sign-up
+- User was placed in "Test Organization" tenant automatically — **PASS**
+
+### STEP 5: Sign in at sample-app and verify dashboard
+- Signed in with `qa-integration@bastion.dev` / `SecurePass123!@`
+- **PASS**: Dashboard loaded with correct context:
+  - `sub`: `8a647755-adb2-40b3-8946-30dd38494718`
+  - `email`: `qa-integration@bastion.dev`
+  - `tenant_id`: `f1b19cb8-9a48-4a60-ad63-10f88cf017da` (matches Test Organization)
+  - Tenant ID and Client ID displayed in Connection Info section
+  - JWT claims visible with valid `iat`/`exp` timestamps
+
+### Issues Encountered & Resolved
+1. **Seed data not applied** — `admin@acme.test` did not exist. Resolved by creating a new user via sign-up.
+2. **Permission denied on client creation** — New user lacked OpenFGA admin tuples (wasn't first user in tenant). Resolved by writing admin tuples directly to OpenFGA.
+3. **Session lost on direct navigation** — Navigating via URL bar to `/admin/clients` caused redirect to sign-in. Used sidebar navigation instead.
+
+### VERDICT: **PASS** — Sample app configured + sign-in works + correct tenant context confirmed.

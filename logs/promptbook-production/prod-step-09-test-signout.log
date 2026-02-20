@@ -1,0 +1,12 @@
+All tests passed. Here's the summary:
+
+## QA Test Results: Sign-Out & Protected Route Redirects
+
+| Step | Action | Expected | Actual | Status |
+|------|--------|----------|--------|--------|
+| 1 | Signed up & confirmed dashboard visible | Dashboard at `/admin/dashboard` | Dashboard shown with stats (Active Sessions: 1) | PASS |
+| 2 | Clicked user menu → "Sign out" | Redirect to `/sign-in`, no errors | Redirected to `/sign-in`, zero console errors | PASS |
+| 3 | Navigate to `/admin/dashboard` (unauthenticated) | Redirect to `/sign-in` | Redirected to `/sign-in` | PASS |
+| 4 | Navigate to `/admin/users` (unauthenticated) | Redirect to `/sign-in` | Redirected to `/sign-in` | PASS |
+
+**Result: ALL TESTS PASSED** — Sign-out clears the session correctly and all protected routes redirect unauthenticated users to `/sign-in` with no console errors.

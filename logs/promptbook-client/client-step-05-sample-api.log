@@ -1,0 +1,30 @@
+All done. Here's a summary of what was created:
+
+## `apps/sample-api/` — Files Created
+
+| File | Purpose |
+|------|---------|
+| `package.json` | `@bastion/sample-api`, private, type:module. Deps: fastify ^5, @fastify/cors ^10, @bastion/auth-sdk workspace:\*, jose ^6, zod ^4 |
+| `tsconfig.json` | Extends `../../tsconfig.base.json`, outDir: dist, rootDir: src |
+| `vitest.config.ts` | Vitest config with v8 coverage and 95/93% thresholds |
+| `src/config/env.ts` | Validates `PORT` (default 4000), `AUTH_SERVER_URL`, `JWKS_URL` (default `:3000/.well-known/jwks.json`), `JWT_ISSUER` (required — must match auth-server's `JWT_ISSUER` env var), `JWT_AUDIENCE` (default `bastion-api`) |
+| `src/routes/me.ts` | `GET /api/me` → returns `request.bastionUser` JWT claims |
+| `src/routes/notes.ts` | `GET /api/notes` → returns mock notes array with user's `sub` as `ownerId` |
+| `src/server.ts` | Fastify + CORS (origin `:5174`) + `bastionAuthPlugin(jwksUrl, issuer, audience)` + routes. Listens on port 4000 |
+| `README.md` | Documents purpose, API, config, and testing |
+| `tests/unit/config-env.test.ts` | 5 tests for env config validation (valid config, defaults, missing/empty JWT_ISSUER, port coercion) |
+| `tests/unit/routes.test.ts` | 4 tests for routes using mocked auth plugin (me claims, notes structure, notes ownerId, missing sub fallback) |
+
+## Key Design Decisions
+
+- **JWT_ISSUER**: The sample-api's `JWT_ISSUER` env var must match auth-server's `config.token.issuer` (both sourced from the same `JWT_ISSUER` env var)
+- **Type safety**: The `BastionFastifyPlugin` uses a minimal `FastifyInstance` interface, requiring a `SAFETY:` commented cast when registering with real Fastify
+- **Testing**: Routes tested with a mock auth plugin that decorates `bastionUser` directly on the app, bypassing the real JWKS verification
+
+## Validation Results
+
+- `pnpm --filter @bastion/sample-api test` — 9 tests passing
+- `pnpm --filter @bastion/sample-api typecheck` — zero errors
+- `pnpm --filter @bastion/sample-api lint` — zero errors/warnings
+
+Note: The workspace-wide `pnpm lint` has a pre-existing failure in `@bastion/auth-server` (`no-console` at `src/server.ts:149`), unrelated to this work.

@@ -1,0 +1,14 @@
+All done. Here's a summary of what was created/modified:
+
+**New files:**
+- `src/components/layout.tsx` — Nav bar with app title, Dashboard/Profile links, user email, Sign Out button, and `<Outlet />` for content
+- `src/pages/sign-in.tsx` — Email + password form, calls `signIn`, navigates to `/dashboard`, error handling, link to `/sign-up`
+- `src/pages/sign-up.tsx` — Email + password + displayName form, calls `signUp`, navigates to `/dashboard`, link to `/sign-in`
+- `src/pages/dashboard.tsx` — Decoded JWT claims table (sub, email, tenant_id, iat, exp), live expiry countdown, collapsible raw token display
+- `src/pages/profile.tsx` — Fetches `/api/me` and `/api/notes` via `apiClient`, shows user info table and notes list, graceful error handling
+
+**Modified files:**
+- `src/app.tsx` — Routes setup: public (`/sign-in`, `/sign-up`), protected with Layout (`/dashboard`, `/profile`), root redirects to `/dashboard`
+- `src/main.tsx` — Added `BrowserRouter` wrapper, `useAuthStore.getState().initialize()` call, kept `globals.css` import
+
+**Validation:** `build`, `typecheck`, and `lint` all pass with zero errors.

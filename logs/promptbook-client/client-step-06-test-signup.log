@@ -1,0 +1,28 @@
+## Test Case: Sign up and verify dashboard shows JWT claims — PASSED
+
+### Test Results
+
+**Step 1: Navigate to /sign-up** — Form visible with Display Name, Email, Password fields and Sign Up button.
+
+**Step 2: Fill form and submit** — User `sampleuser-1771230442@bastion.dev` registered successfully, redirected to `/dashboard`.
+
+**Step 3: Dashboard verification** — All JWT claims displayed correctly:
+| Claim | Value |
+|-------|-------|
+| `sub` | `21bd7071-b3c9-4478-8194-78077115cc8a` |
+| `email` | `sampleuser-1771230442@bastion.dev` |
+| `tenant_id` | `19a1a4be-6ca4-4ecc-a2ef-e5ece70985ef` |
+| `iat` | `2/16/2026, 12:27:38 PM` |
+| `exp` | `2/16/2026, 12:42:38 PM` |
+
+Token Expiry countdown is visible and counting down (14:38 at time of screenshot).
+
+### Issues Found and Fixed
+
+1. **Missing `VITE_TENANT_ID`** — The sample app had no `.env` file, so `x-tenant-id` was sent as an empty string. Fixed by creating `apps/sample-app/.env` with `VITE_TENANT_ID=19a1a4be-6ca4-4ecc-a2ef-e5ece70985ef`.
+
+2. **Missing CORS origin** — `CORS_ORIGINS` in `.env` listed `http://localhost:3000,http://localhost:5173` but the sample app runs on port **5174**. The browser's `Origin: http://localhost:5174` header was rejected by `@fastify/cors`, which threw a plain `Error` (no `statusCode`), causing the error handler to return 500 instead of a proper CORS error. Fixed by adding `http://localhost:5174` to `CORS_ORIGINS`.
+
+### Files Modified
+- `.env` — Added `http://localhost:5174` to `CORS_ORIGINS`
+- `apps/sample-app/.env` — Created with `VITE_TENANT_ID` and `VITE_SAMPLE_API_URL`

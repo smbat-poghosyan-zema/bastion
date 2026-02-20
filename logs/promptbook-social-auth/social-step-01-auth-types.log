@@ -1,0 +1,61 @@
+All verification is complete. Here's the full report:
+
+---
+
+## Verification Results
+
+### 1. `packages/auth-types/src/models/federated-identity.ts` — CORRECT
+
+All fields match the spec exactly:
+- `SUPPORTED_SOCIAL_PROVIDERS = ['google'] as const`
+- `socialProviderSchema = z.enum(SUPPORTED_SOCIAL_PROVIDERS)`
+- `federatedIdentitySchema` has all required fields with correct types (uuid, email nullable, url nullable, record default `{}`, coerce.date nullable)
+- `createFederatedIdentitySchema` omits `id`, `createdAt`, `updatedAt`, `lastUsedAt`
+- `updateFederatedIdentitySchema` picks the mutable fields and makes them `.partial()`
+- All types exported: `SocialProvider`, `FederatedIdentity`, `CreateFederatedIdentity`, `UpdateFederatedIdentity`
+
+### 2. `packages/auth-types/src/api/social-requests.ts` — CORRECT
+
+All schemas present and correct:
+- `socialAuthorizeRequestSchema`: `{ provider, redirectUri? }` with URL validation
+- `socialCallbackQuerySchema`: `{ code: min(1), state: min(1) }`
+- `socialExchangeTicketRequestSchema`: `{ ticket: min(1) }`
+- `socialAuthorizeResponseSchema`: `{ redirectUrl: url }`
+- `linkedSocialAccountSchema`: `{ id, provider, providerEmail: email nullable, createdAt, lastUsedAt: date nullable }`
+- `linkedAccountsResponseSchema`: `{ accounts: array }`
+- All types exported
+
+### 3. `packages/auth-types/src/constants.ts` — CORRECT
+
+- `OAUTH_STATE_TTL_SECONDS = 600`
+- `SOCIAL_AUTH_TICKET_TTL_SECONDS = 300`
+
+### 4. Barrel exports — CORRECT
+
+All schemas and types properly re-exported through `models/index.ts`, `api/index.ts`, and `src/index.ts`.
+
+### 5. Tests — FIX APPLIED
+
+The constants test was missing assertions for `OAUTH_STATE_TTL_SECONDS` and `SOCIAL_AUTH_TICKET_TTL_SECONDS`. Added 2 new test cases to `tests/unit/constants.test.ts`.
+
+### Validation
+- `pnpm --filter @bastion/auth-types test`: **269/269 passed**
+- `pnpm typecheck`: **19/19 tasks successful**
+- `pnpm lint`: **19/19 tasks successful** (3 pre-existing warnings in `bastion-ui`, zero errors)
+- Coverage: **100% statements/branches/functions/lines**
+
+---
+
+## Handoff Note
+
+**Files modified:**
+- `packages/auth-types/tests/unit/constants.test.ts` — Added imports and test cases for `OAUTH_STATE_TTL_SECONDS` (600) and `SOCIAL_AUTH_TICKET_TTL_SECONDS` (300)
+
+**Environment variables introduced:** None
+
+**Assumptions/decisions:**
+- All source schemas were already correct — no source code changes were needed
+- The missing test coverage for the two social auth TTL constants was the only gap
+
+**Known gaps for next agent:**
+- Only `google` is in `SUPPORTED_SOCIAL_PROVIDERS` — when additional providers are added (GitHub, Apple, etc.), `federated-identity.ts`, tests, and `SUPPORTED_SOCIAL_PROVIDERS` array will all need updates

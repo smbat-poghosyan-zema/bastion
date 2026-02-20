@@ -1,0 +1,31 @@
+All 5 steps pass. Here is the full test report:
+
+---
+
+## Test Report: Settings Page Tab Navigation
+
+**Status: PASS**
+
+| Step | Verification | Result |
+|------|-------------|--------|
+| 1 | Sign in → Dashboard loads at `/admin/dashboard` | ✅ PASS |
+| 2a | Click Settings → URL = `/admin/settings/mfa` | ✅ PASS |
+| 2b | Tab nav shows "MFA" and "Connected Accounts" | ✅ PASS |
+| 2c | "MFA" tab is active (`border-primary text-primary`) | ✅ PASS |
+| 3a | Click "Connected Accounts" → URL = `/admin/settings/social` | ✅ PASS |
+| 3b | "Connected Accounts" tab becomes active | ✅ PASS |
+| 3c | Page shows heading + content (Google connect button) | ✅ PASS |
+| 4a | Click "MFA" tab → URL = `/admin/settings/mfa` | ✅ PASS |
+| 4b | MFA settings content loads (TOTP card, Enable TOTP button) | ✅ PASS |
+| 5 | Navigate to `/admin/settings` → redirects to `/admin/settings/mfa` | ✅ PASS |
+
+**Notes:**
+- The `SettingsLayout` correctly renders tab nav with `NavLink` (active state via `border-primary`)
+- The `app.tsx` index route for `/admin/settings` correctly uses `<Navigate to="/admin/settings/mfa" replace />`
+- Auth tokens are in-memory (Zustand), so a full browser navigation (`navigate_page url`) resets auth state — this is expected behavior
+
+## Handoff Note
+
+**Files reviewed:** `settings-layout.tsx`, `app.tsx`, `social-accounts.tsx`, `mfa-settings.tsx`
+
+**No issues found.** The Settings tab navigation is implemented correctly and all test cases pass.

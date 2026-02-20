@@ -1,0 +1,22 @@
+**Step 2: VERIFIED** - Sign-in succeeded. Redirected to `/dashboard` with all JWT claims displayed correctly.
+
+## Test Results: PASSED
+
+| Check | Result |
+|-------|--------|
+| Sign-in form visible at `/sign-in` | PASS |
+| Credentials accepted | PASS |
+| Redirected to `/dashboard` | PASS |
+| JWT claims shown | PASS |
+
+**JWT Claims on Dashboard:**
+
+| Claim | Value |
+|-------|-------|
+| `sub` | `21bd7071-b3c9-4478-8194-78077115cc8a` |
+| `email` | `sampleuser-1771230442@bastion.dev` |
+| `tenant_id` | `19a1a4be-6ca4-4ecc-a2ef-e5ece70985ef` |
+| `iat` | `2/16/2026, 12:33:04 PM` |
+| `exp` | `2/16/2026, 12:48:04 PM` |
+
+Token expiry countdown is active (14:57 remaining). Sign-in flow works end-to-end with the account created in Step 6.

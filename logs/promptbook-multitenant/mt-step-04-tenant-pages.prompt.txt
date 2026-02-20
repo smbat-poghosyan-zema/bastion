@@ -1,0 +1,32 @@
+Read AGENTS.md fully. You are the UI Agent upgrading tenant management pages in @bastion/bastion-ui.
+
+REFERENCE FILES (read ALL of these first):
+- apps/bastion-ui/src/pages/admin/tenants/tenants-list.tsx — current list
+- apps/bastion-ui/src/pages/admin/tenants/tenant-detail.tsx — current detail (read-only)
+- apps/bastion-ui/src/services/tenants-api.ts — tenant API service
+- apps/bastion-ui/src/pages/admin/users/user-detail.tsx — edit form pattern reference
+- apps/bastion-ui/src/stores/tenant-store.ts — for currentTenantId
+
+BUILD:
+
+1. MODIFY tenants-api.ts: Add updateTenant(id, body) method.
+
+2. CREATE tenant-edit-form.tsx: React Hook Form with name, plan fields. Pre-fill from tenant data.
+
+3. MODIFY tenant-detail.tsx: Add Tabs ("Details" + "Integration Guide").
+   Details: edit form + delete. Integration Guide: tenant ID copy, Quick Start steps with SDK code snippets.
+
+4. MODIFY tenants-list.tsx: Add "Tenant ID" column, "Current" badge for active tenant.
+
+5. ADD tests and MSW handlers for PATCH /admin/tenants/:id.
+
+CONSTRAINTS:
+- Code snippets must be static strings
+- Copy-to-clipboard via navigator.clipboard.writeText
+- Follow existing page patterns
+
+VALIDATION:
+pnpm --filter @bastion/bastion-ui typecheck && pnpm --filter @bastion/bastion-ui lint
+pnpm --filter @bastion/bastion-ui build && pnpm --filter @bastion/bastion-ui test
+
+Fix ALL issues until every command passes.

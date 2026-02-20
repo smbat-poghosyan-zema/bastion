@@ -1,0 +1,121 @@
+{
+  "prod-step-01-keys": {
+    "status": "done",
+    "updated_at": "2026-02-12T15:51:19.068487",
+    "started_at": "2026-02-12T15:46:15.072961",
+    "pid": "409676",
+    "finished_at": "2026-02-12T15:51:19.068493"
+  },
+  "prod-step-02-fga-bootstrap": {
+    "status": "done",
+    "updated_at": "2026-02-12T15:55:28.619763",
+    "started_at": "2026-02-12T15:51:19.131995",
+    "pid": "423397",
+    "finished_at": "2026-02-12T15:55:28.619769"
+  },
+  "prod-step-03-auto-admin": {
+    "status": "done",
+    "updated_at": "2026-02-12T15:59:05.502961",
+    "started_at": "2026-02-12T15:55:28.682713",
+    "pid": "435065",
+    "finished_at": "2026-02-12T15:59:05.502966"
+  },
+  "prod-step-04-delete-body": {
+    "status": "done",
+    "updated_at": "2026-02-12T16:00:07.981301",
+    "started_at": "2026-02-12T15:59:05.564218",
+    "pid": "444548",
+    "finished_at": "2026-02-12T16:00:07.981307"
+  },
+  "prod-step-05-logout": {
+    "status": "done",
+    "updated_at": "2026-02-12T16:02:32.369688",
+    "started_at": "2026-02-12T16:00:08.041638",
+    "pid": "446823",
+    "finished_at": "2026-02-12T16:02:32.369694"
+  },
+  "prod-step-06-token-refresh": {
+    "status": "done",
+    "updated_at": "2026-02-12T16:03:04.716028",
+    "started_at": "2026-02-12T16:02:32.430680",
+    "pid": "451830",
+    "finished_at": "2026-02-12T16:03:04.716032"
+  },
+  "prod-step-07-tenant-list": {
+    "status": "done",
+    "updated_at": "2026-02-12T16:09:09.951840",
+    "started_at": "2026-02-12T16:03:04.777270",
+    "pid": "453214",
+    "finished_at": "2026-02-12T16:09:09.951847"
+  },
+  "prod-step-08-test-signup": {
+    "status": "done",
+    "updated_at": "2026-02-12T16:11:21.216886",
+    "started_at": "2026-02-12T16:09:10.094269",
+    "pid": "469115",
+    "finished_at": "2026-02-12T16:11:21.216893"
+  },
+  "prod-step-09-test-signout": {
+    "status": "done",
+    "updated_at": "2026-02-12T16:15:35.082087",
+    "started_at": "2026-02-12T16:11:21.295744",
+    "pid": "473634",
+    "finished_at": "2026-02-12T16:15:35.082095"
+  },
+  "prod-step-10-test-signin": {
+    "status": "done",
+    "updated_at": "2026-02-12T16:18:58.744434",
+    "started_at": "2026-02-12T16:15:35.163058",
+    "pid": "482475",
+    "finished_at": "2026-02-12T16:18:58.744442"
+  },
+  "prod-step-11-test-create-user": {
+    "status": "done",
+    "updated_at": "2026-02-12T16:26:45.076307",
+    "started_at": "2026-02-12T16:18:58.825719",
+    "pid": "490313",
+    "finished_at": "2026-02-12T16:26:45.076323"
+  },
+  "prod-step-12-test-user-detail": {
+    "status": "done",
+    "updated_at": "2026-02-12T16:35:31.921705",
+    "started_at": "2026-02-12T16:26:45.153548",
+    "pid": "506913",
+    "finished_at": "2026-02-12T16:35:31.921711"
+  },
+  "prod-step-13-test-roles": {
+    "status": "done",
+    "updated_at": "2026-02-12T16:40:55.615314",
+    "started_at": "2026-02-12T16:35:31.992064",
+    "pid": "525917",
+    "finished_at": "2026-02-12T16:40:55.615341"
+  },
+  "prod-step-14-test-clients": {
+    "status": "done",
+    "updated_at": "2026-02-12T16:46:37.734734",
+    "started_at": "2026-02-12T16:40:55.700787",
+    "pid": "537739",
+    "finished_at": "2026-02-12T16:46:37.734742"
+  },
+  "prod-step-15-test-sessions": {
+    "status": "done",
+    "updated_at": "2026-02-12T16:50:23.337078",
+    "started_at": "2026-02-12T16:46:37.811188",
+    "pid": "551675",
+    "finished_at": "2026-02-12T16:50:23.337086"
+  },
+  "prod-step-16-test-mfa": {
+    "status": "done",
+    "updated_at": "2026-02-12T17:06:33.531732",
+    "started_at": "2026-02-12T16:50:23.416134",
+    "pid": "559590",
+    "finished_at": "2026-02-12T17:06:33.531739"
+  },
+  "prod-step-17-test-regression": {
+    "status": "done",
+    "updated_at": "2026-02-12T17:17:09.753532",
+    "started_at": "2026-02-12T17:06:33.615980",
+    "pid": "600905",
+    "finished_at": "2026-02-12T17:17:09.753538"
+  }
+}

@@ -1,0 +1,88 @@
+Read AGENTS.md fully. You are the API Agent.
+
+TASK: Update auth-server to use the Arctic social provider adapter instead of Logto OIDC client.
+
+1. UPDATE apps/auth-server/src/config/index.ts:
+
+   a. In rawEnvSchema: REMOVE these 4 fields:
+      - LOGTO_ENDPOINT
+      - LOGTO_APP_ID
+      - LOGTO_APP_SECRET
+      - LOGTO_MANAGEMENT_API_RESOURCE
+
+   b. In rawEnvSchema: ADD these 2 fields (only required when SOCIAL_AUTH_ENABLED is true):
+      - GOOGLE_CLIENT_ID: z.string().trim().min(1).default('')
+      - GOOGLE_CLIENT_SECRET: z.string().trim().min(1).default('')
+      Add a superRefine: if SOCIAL_AUTH_ENABLED is true, GOOGLE_CLIENT_ID and
+      GOOGLE_CLIENT_SECRET must be non-empty (add validation issue if empty).
+
+   c. In AppConfig interface: REMOVE the `logto` section entirely:
+      readonly logto: { endpoint, appId, appSecret, managementApiResource }
+
+   d. In AppConfig interface: ADD under socialAuth:
+      readonly socialAuth: {
+        readonly enabled: boolean;
+        readonly callbackUrl: string;
+        readonly uiRedirectUrl: string;
+        readonly google: {
+          readonly clientId: string;
+          readonly clientSecret: string;
+        };
+      };
+
+   e. In toAppConfig(): REMOVE the `logto: { ... }` mapping.
+      UPDATE `socialAuth` to include:
+      google: {
+        clientId: raw.GOOGLE_CLIENT_ID,
+        clientSecret: raw.GOOGLE_CLIENT_SECRET,
+      },
+
+2. UPDATE apps/auth-server/src/server.ts — in resolveServices():
+
+   a. REMOVE: const oidcClient = createOIDCClient({ issuerUrl: ..., clientId: config.logto.appId, ... })
+
+   b. REPLACE with:
+      const { createSocialProvider, createOAuthStateManager } = await import('@bastion/auth-core');
+      const socialProvider = createSocialProvider({
+        clientId: config.socialAuth.google.clientId,
+        clientSecret: config.socialAuth.google.clientSecret,
+        callbackUrl: config.socialAuth.callbackUrl,
+      });
+
+   c. Pass `socialProvider` as `oidcClient` to createSocialAuthService (it's the same interface).
+      This works because createSocialProvider returns a SocialProviderClient which is
+      type-aliased as OIDCClient.
+
+   d. UPDATE the import: change `createOIDCClient` to `createSocialProvider` (or keep
+      createOIDCClient if using the backward-compat alias).
+
+3. UPDATE apps/auth-server/src/services/social-auth-service.ts:
+
+   a. In initiateAuthorize(): REMOVE these lines:
+      - const directSignIn = `social:${request.provider}`;
+      - The `directSignIn` property from the buildAuthorizationUrl call
+
+   b. The buildAuthorizationUrl call should now be:
+      const urlResult = await oidcClient.buildAuthorizationUrl({
+        codeVerifier,
+        state: stateResult.value,
+        nonce,
+        scopes: ['profile', 'email'],
+      });
+
+   c. UPDATE JSDoc comments: replace "Logto" references with "OAuth provider" or "Google".
+      - "Logto authorization URL" → "OAuth provider authorization URL"
+      - "OAuth callback from Logto" → "OAuth callback from the identity provider"
+
+   d. UPDATE the SocialAuthServiceDeps type if needed — the `oidcClient` field type
+      should still work via the type alias. If you renamed it, update accordingly.
+
+4. UPDATE apps/auth-server/tests/helpers/config.ts:
+   - REMOVE LOGTO_APP_ID, LOGTO_APP_SECRET, LOGTO_ENDPOINT, LOGTO_MANAGEMENT_API_RESOURCE
+     from the test environment
+   - ADD GOOGLE_CLIENT_ID: 'test-google-client-id', GOOGLE_CLIENT_SECRET: 'test-google-secret'
+   - UPDATE the mock AppConfig to remove logto section and add google under socialAuth
+
+VALIDATION:
+pnpm --filter @bastion/auth-server typecheck && pnpm --filter @bastion/auth-server lint
+Fix any type errors until both pass. Tests may still fail at this point — that's Step 4.

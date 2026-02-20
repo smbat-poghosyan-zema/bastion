@@ -1,0 +1,35 @@
+---
+
+## QA Test Report: Full CRUD Cycle - Multi-Tenant Resources
+
+### Result: PASS (with 1 bug found and fixed)
+
+| Step | Description | Result |
+|------|-------------|--------|
+| 1 | Create Tenant "CRUD Org" (slug: crud-org, plan: starter) | PASS |
+| 2 | Switch to "CRUD Org" via tenant switcher | PASS |
+| 3 | Create User "CRUD User" (crud-user@test.dev) | PASS |
+| 4 | Create Client "CRUD App" (type: spa) | PASS |
+| 5 | Create Role "crud-viewer" | PASS |
+| 6 | Assign "crud-viewer" role to "CRUD User" | PASS |
+| 7 | Verify cross-tenant views (Users + Clients "All Tenants" tabs) | PASS |
+| 8a | Remove role from user | PASS |
+| 8b | Delete role "crud-viewer" | PASS |
+| 8c | Delete client "CRUD App" | PASS |
+| 8d | Delete user "CRUD User" | PASS |
+| 8e | Switch back to "Default" tenant | PASS |
+| 8f | Delete tenant "CRUD Org" | PASS (after bug fix) |
+| 9 | Verify removal from cross-tenant views | PASS |
+
+### Bug Found and Fixed
+
+**File:** `apps/auth-server/src/services/admin-service.ts:745-756`
+
+**Issue:** Tenant deletion endpoint returned HTTP 500. The `deleteTenantOp` function deleted the tenant from the database first, then attempted to insert an audit log entry referencing the now-deleted tenant ID, causing a foreign key constraint violation on `audit_logs.tenant_id`.
+
+**Fix:** Reordered operations to insert the audit log **before** deleting the tenant, ensuring the FK constraint is satisfied. The audit log entry is then cascade-deleted along with the tenant.
+
+### Minor UI Observations
+- **Slug auto-fill duplication:** When filling the tenant creation form, the slug field auto-generated a value from the name, which doubled when manually typed over (e.g., "crud-orgcrud-org"). Required manual clear and re-entry.
+- **Session loss on URL navigation:** Direct URL changes via `navigate_page` caused session loss and redirect to sign-in. Sidebar navigation worked correctly.
+- **Stale UI after failed delete:** After the 500 error on tenant delete, the UI still showed the tenant even though it was actually deleted in the DB. Required a page reload to see the correct state.

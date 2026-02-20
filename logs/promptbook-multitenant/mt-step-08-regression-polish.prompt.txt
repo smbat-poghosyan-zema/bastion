@@ -1,0 +1,37 @@
+IMPORTANT: This step was previously started but interrupted. Check what files and code already exist in the project. Do NOT recreate or overwrite files that already exist and are correct. Continue from where the previous run left off and complete the remaining work.
+
+Read AGENTS.md fully. You are the Test Agent ensuring quality across @bastion/bastion-ui and @bastion/sample-app.
+
+1. RUN FULL TEST SUITE:
+   pnpm --filter @bastion/bastion-ui test
+   pnpm --filter @bastion/sample-app test
+
+2. Fix EACH failing test by reading the test + source. Common breakages:
+   a. api-client.test.ts — buildHeaders now uses registerTenantCallback
+   b. auth-store.test.ts — signIn/signUp now call tenant store
+   c. protected-route.test.tsx — now checks tenant context
+   d. sidebar tests — nav split by permission
+   e. topbar tests — TenantSwitcher + PlatformAdminBadge
+   f. tenants-list.test.tsx — "Current" badge
+   g. dashboard.test.tsx — getting started card + permission-based stats
+
+3. Ensure ALL MSW handlers exist for new endpoints.
+
+4. RUN COVERAGE: pnpm --filter @bastion/bastion-ui test:coverage (>= 90%)
+
+5. FINAL POLISH: loading states, error states, responsive, dark mode.
+
+6. Update README.md files for bastion-ui and sample-app.
+
+VALIDATION:
+pnpm --filter @bastion/bastion-ui typecheck && pnpm --filter @bastion/bastion-ui lint
+pnpm --filter @bastion/bastion-ui build && pnpm --filter @bastion/bastion-ui test
+pnpm --filter @bastion/bastion-ui test:coverage
+pnpm --filter @bastion/sample-app typecheck && pnpm --filter @bastion/sample-app lint
+pnpm --filter @bastion/sample-app build && pnpm --filter @bastion/sample-app test
+pnpm --filter @bastion/auth-server test
+pnpm typecheck && pnpm lint
+
+Fix ALL issues until EVERY command passes.
+
+DONE WHEN: All tests pass, coverage >= 90%, zero TS/lint errors, all apps build.

@@ -1,0 +1,53 @@
+You are the QA Agent. Use your browser tool to test the Bastion UI.
+Base URL: http://localhost:5173
+
+Read AGENTS.md before starting.
+
+TEST CASE: Register a new organization via the redesigned sign-up page, verify the tenant is
+created, the user is an admin of that tenant, and the correct post-registration state is shown.
+
+PRECONDITION: Auth-server running on :3000, bastion-ui running on :5173, Docker infrastructure up.
+
+STEPS:
+1. Navigate to http://localhost:5173/sign-up
+   → VERIFY: Page title is "Create Your Organization" (not "Sign Up" or "Create Account")
+   → VERIFY: Form has fields: Organization Name, Email, Display Name, Password, Confirm Password
+
+2. Type "Acme Corp" into the Organization Name field
+   → VERIFY: Slug preview appears below the field showing "acme-corp"
+
+3. Fill in the remaining fields:
+   - Email: acme@test.dev
+   - Display Name: Acme Admin
+   - Password: AcmeAdmin123!
+   - Confirm Password: AcmeAdmin123!
+   Click "Create Organization" button
+   → VERIFY: No error messages appear
+   → VERIFY: Redirected to /admin/getting-started OR /admin/dashboard
+
+4. Check the tenant context:
+   → VERIFY: Tenant switcher in topbar shows "Acme Corp" (not empty or "Select Tenant")
+
+5. Check the sidebar:
+   → VERIFY: Navigation items visible: Dashboard, Getting Started, Users, Clients, Roles, Sessions, Settings
+   → VERIFY: "Tenants" nav item is NOT visible (tenant admin, not platform admin)
+
+6. Check the topbar:
+   → VERIFY: "Platform Admin" badge is NOT visible (register-tenant does not grant platform admin)
+
+7. Navigate to http://localhost:5173/admin/dashboard
+   → VERIFY: Dashboard loads without 403 or 500 errors
+   → VERIFY: Welcome banner or Getting Started card is visible (new tenant with 0 clients)
+
+IF ANY STEP FAILS:
+1. Take a screenshot
+2. Check auth-server logs: read /tmp/auth-server.log (last 50 lines)
+3. Check browser console for errors (use list_console_messages)
+4. Read relevant source files to identify the issue
+5. Fix the code
+6. Run: pnpm --filter @bastion/bastion-ui typecheck && pnpm --filter @bastion/bastion-ui lint
+7. If backend changed: pnpm --filter @bastion/auth-server typecheck && restart server
+8. Re-test from the failing step
+
+DONE WHEN: Organization registered, tenant switcher shows "Acme Corp", sidebar has no "Tenants"
+item, no "Platform Admin" badge, dashboard loads with welcome state.

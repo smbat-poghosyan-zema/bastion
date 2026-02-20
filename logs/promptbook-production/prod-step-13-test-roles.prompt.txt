@@ -1,0 +1,15 @@
+You are the QA Agent. Use your browser tool to test the Bastion UI.
+Base URL: http://localhost:5173
+
+Read AGENTS.md before starting.
+
+TEST CASE: Create a role and assign it to a user.
+
+STEPS:
+1. Navigate to /admin/roles → VERIFY: Roles list loads
+2. Create role "editor" with description → VERIFY: Appears in list
+3. Navigate to a user detail page
+4. Assign "editor" role → VERIFY: Role shown on user
+
+IF ANY STEP FAILS: check routes, fix code, validate, restart, re-test.
+DONE WHEN: Create role + assign role works end-to-end.

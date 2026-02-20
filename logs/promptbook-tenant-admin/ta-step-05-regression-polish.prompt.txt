@@ -1,0 +1,59 @@
+Read AGENTS.md fully. You are the Test Agent ensuring quality across all packages after the tenant admin changes.
+
+1. RUN THE FULL TEST SUITE to identify failures:
+   pnpm --filter @bastion/auth-types test
+   pnpm --filter @bastion/auth-server test
+   pnpm --filter @bastion/bastion-ui test
+   pnpm --filter @bastion/sample-app test
+
+2. For EACH failing test, read the test file AND the source file it tests.
+   Understand what changed in Steps 1-4 and update the test accordingly:
+
+   Common breakages to look for:
+   a. sign-up.test.tsx — page now renders "Create Your Organization" not "Sign Up" / "Create Account"
+   b. sign-up-form.test.tsx — form may still pass since file exists, but sign-up page no longer uses it
+   c. auth-store.test.ts — new registerTenant action needs mock for authApi.registerTenant
+   d. auth-api.test.ts — new registerTenant method needs test
+   e. dashboard.test.tsx — now has welcome banner for empty tenants
+   f. getting-started.test.tsx — may have updated assertions
+   g. auth-service.test.ts — new registerTenant method in the service
+
+3. Fix ALL MSW mock handlers:
+   File: apps/bastion-ui/src/tests/mocks/handlers.ts
+   - Ensure handler exists for POST /api/v1/auth/register-tenant
+   - Verify all existing handlers still match current API patterns
+
+4. RUN COVERAGE:
+   pnpm --filter @bastion/bastion-ui test:coverage
+   pnpm --filter @bastion/auth-server test:coverage
+   If coverage drops below threshold, add tests for new code from Steps 1-4.
+
+5. FINAL CHECKS:
+   a. No console.log statements (use Pino logger on backend)
+   b. No `any` types in new code
+   c. No TODO without issue numbers
+   d. All new exported functions have JSDoc comments
+   e. All imports are correct and used
+
+6. Update MSW handlers for sample-app if it references sign-up:
+   File: apps/sample-app/ test files (if any reference the sign-up flow)
+   - The sample-app sign-up is UNAFFECTED (it has its own sign-up form)
+   - But verify it still works
+
+VALIDATION:
+pnpm --filter @bastion/auth-types test && pnpm --filter @bastion/auth-types typecheck
+pnpm --filter @bastion/auth-server test && pnpm --filter @bastion/auth-server typecheck
+pnpm --filter @bastion/bastion-ui test && pnpm --filter @bastion/bastion-ui typecheck
+pnpm --filter @bastion/bastion-ui build
+pnpm --filter @bastion/sample-app test && pnpm --filter @bastion/sample-app typecheck
+pnpm typecheck && pnpm lint
+
+Fix ALL issues until EVERY command passes with zero errors.
+
+DONE WHEN:
+- All existing tests pass (including any updated for the sign-up redesign)
+- All new tests from Steps 1-4 pass
+- Zero TypeScript errors across entire monorepo
+- Zero lint warnings/errors
+- All apps build successfully
+- No regressions in sample-app or auth-server

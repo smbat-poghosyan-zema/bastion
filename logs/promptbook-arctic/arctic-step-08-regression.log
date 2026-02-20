@@ -1,0 +1,89 @@
+---
+
+## Ops Agent — Regression Validation Report: Logto → Arctic Migration
+
+### 1. Test Suite
+
+| Package | Tests Passing |
+|---|---|
+| `@bastion/auth-server` | 645 |
+| `@bastion/auth-types` | 269 |
+| `@bastion/auth-core` | 265 |
+| `@bastion/bastion-ui` | 435 |
+| `@bastion/auth-db` | 125 |
+| `@bastion/auth-authz` | 101 |
+| `@bastion/sample-app` | 95 |
+| `@bastion/auth-sdk` | 59 |
+| `@bastion/auth-events` | 27 |
+| `@bastion/auth-observability` | 37 |
+| `@bastion/openapi-spec` | 5 |
+| `@bastion/sample-api` | 9 |
+| **TOTAL** | **2,072 tests — all passing** |
+
+### 2. TypeScript
+
+**Zero errors.** All 12 packages pass `tsc --noEmit`.
+
+### 3. Linter
+
+**Zero errors.** 3 pre-existing `react-refresh/only-export-components` **warnings** remain in `bastion-ui` UI components (`badge.tsx`, `button.tsx`, `form.tsx`). These are:
+- Intentionally configured as `warn` (not `error`) in `apps/bastion-ui/.eslintrc.cjs`
+- From shadcn/ui generated files that co-export components alongside utility variants
+- **Pre-existing** — not introduced by this migration
+- No action required
+
+### 4. Build
+
+**All 12 packages build successfully.** Full Turbo cache hit (`82ms` — FULL TURBO).
+
+### 5. Logto Reference Scan
+
+**Zero unauthorized references.** One fix was required and applied:
+
+| File | Issue | Fix |
+|---|---|---|
+| `apps/auth-server/src/routes/social-auth.ts:55` | JSDoc: "Browser redirect from Logto" | → "Browser redirect from OAuth provider" |
+| `apps/auth-server/src/routes/social-auth.ts:61` | Comment: "The openid-client library needs…" | → "Arctic needs the complete URL to validate…" |
+
+Allowed exceptions (historical/docs only):
+- `docs/adr/0001-use-logto-as-idp.md` — superseded ADR
+- `docs/adr/0007-social-sign-in-via-logto.md` — superseded ADR
+- `docs/adr/0008-arctic-replaces-logto-for-social-sign-in.md` — migration rationale ADR
+
+### 6. `openid-client` — GONE
+
+Zero references in any `.ts` or `package.json` file (excluding `node_modules`, `dist`, `pnpm-lock.yaml`).
+
+### 7. `arctic` — PRESENT
+
+```json
+// packages/auth-core/package.json
+"arctic": "^3.6.0"
+```
+
+### 8. Docker Compose — CLEAN
+
+`docker/docker-compose.yml` contains zero Logto references.
+
+---
+
+## Migration Summary
+
+| Category | Details |
+|---|---|
+| **Files modified (this session)** | `apps/auth-server/src/routes/social-auth.ts` (2 stale comments) |
+| **Dependencies removed** | `openid-client`, Logto Docker container |
+| **Dependencies added** | `arctic ^3.6.0` (in `@bastion/auth-core`) |
+| **Env vars removed** | `LOGTO_*` (all removed) |
+| **Env vars added** | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` |
+| **ADRs created** | `0008-arctic-replaces-logto-for-social-sign-in.md` |
+| **ADRs superseded** | `0001-use-logto-as-idp.md`, `0007-social-sign-in-via-logto.md` |
+
+## Remaining Issues / Follow-up
+
+1. **Lint warnings** (3): shadcn/ui files in `bastion-ui` trigger `react-refresh/only-export-components` warnings. These are intentional (rule set to `warn`) and pre-date the migration. To silence them, add `// eslint-disable-next-line react-refresh/only-export-components` to `badge.tsx:36`, `button.tsx:56`, and `form.tsx:169` — or configure the rule with a file-level `eslint-disable` comment. Not blocking.
+2. **Chunk size warning**: `bastion-ui` build emits a Vite chunk-size advisory (805 kB bundle). Not blocking, not migration-related.
+
+---
+
+**DONE.** All gates pass: 2,072 tests ✓ | 0 TypeScript errors ✓ | 0 lint errors ✓ | Build succeeds ✓ | 0 unauthorized Logto references ✓

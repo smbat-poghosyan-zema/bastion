@@ -1,0 +1,130 @@
+Read AGENTS.md fully. You are the API Agent adding the register-tenant endpoint to @bastion/auth-server.
+
+CONTEXT:
+Currently, tenant creation requires platform admin permissions (system:platform → can_manage_tenants).
+There is no public self-service registration for new organizations. We need a single atomic endpoint
+that creates a tenant + user + credentials + OpenFGA admin tuples + tokens in one transaction.
+
+The auth-server already has:
+- signUp flow in apps/auth-server/src/services/auth-service.ts (pattern reference)
+- insertTenant, findTenantBySlug in packages/auth-db/src/queries/tenant-queries.ts
+- insertUser, findUserByEmail in packages/auth-db/src/queries/user-queries.ts
+- insertCredential in packages/auth-db/src/queries/credential-queries.ts
+- passwordService.hashPassword for Argon2id hashing
+- authzClient.writeTuple for OpenFGA permission grants
+- issueTokens for creating access + refresh tokens
+- insertAuditLog for audit trail
+
+REFERENCE FILES (read ALL of these first):
+- apps/auth-server/src/services/auth-service.ts — signUp flow, issueTokens, AuthService interface
+- apps/auth-server/src/routes/auth.ts — existing route patterns, signUpRequestSchema usage
+- packages/auth-types/src/api/admin-requests.ts — existing admin request schemas
+- packages/auth-db/src/queries/tenant-queries.ts — insertTenant, findTenantBySlug
+- packages/auth-db/src/queries/user-queries.ts — insertUser, findUserByEmail
+- packages/auth-db/src/queries/credential-queries.ts — insertCredential
+- packages/auth-authz/src/client/openfga-client.ts — writeTuple method
+- apps/auth-server/src/server.ts — how services are wired in resolveServices
+
+BUILD:
+
+1. ADD registerTenantRequestSchema to @bastion/auth-types:
+   File: packages/auth-types/src/api/admin-requests.ts
+   - Add registerTenantRequestSchema = z.object({
+       organizationName: z.string().min(1).max(255),
+       slug: z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/).min(1).max(63).optional(),
+       email: z.string().email(),
+       password: z.string().min(8).max(128),
+       displayName: z.string().min(1).max(255),
+     })
+   - Export type: RegisterTenantRequest = z.infer<typeof registerTenantRequestSchema>
+   - Add to the barrel export in packages/auth-types/src/index.ts
+
+2. ADD slugify helper:
+   File: apps/auth-server/src/services/auth-service.ts (or a new utils file)
+   - Create a function slugify(name: string): string
+     a. Convert to lowercase
+     b. Replace non-alphanumeric with hyphens
+     c. Collapse multiple hyphens
+     d. Trim leading/trailing hyphens
+     e. Truncate to 63 characters
+   - Create a function generateUniqueSlug(baseName: string, findBySlug: (slug: string) => Promise<unknown | undefined>): Promise<string>
+     a. Slugify the base name
+     b. Check if slug is taken via findBySlug
+     c. If taken, append -2, -3, etc. until unique (max 10 attempts)
+     d. If all attempts fail, append a random 4-char suffix
+
+3. ADD registerTenant method to AuthService interface and implementation:
+   File: apps/auth-server/src/services/auth-service.ts
+   - Add to AuthService interface:
+     readonly registerTenant: (request: RegisterTenantRequest) => Promise<{
+       tokens: { accessToken: string; refreshToken: string; expiresIn: number };
+       tenant: Record<string, unknown>;
+       user: Record<string, unknown>;
+     }>;
+   - Implement registerTenantOp:
+     a. Generate slug from organizationName if not provided (using generateUniqueSlug with findTenantBySlug)
+     b. If slug provided, validate uniqueness via findTenantBySlug — throw ValidationError if taken
+     c. Call insertTenant with { name: organizationName, slug, plan: 'free', status: 'active' }
+     d. Check email uniqueness via findUserByEmail — throw ValidationError("Email already registered")
+     e. Hash password via passwordService.hashPassword
+     f. Call insertUser with { email, displayName, tenantId: newTenant.id, status: 'active', emailVerified: false }
+     g. Call insertCredential with { userId, type: 'password', credential: hashedPassword }
+     h. Write OpenFGA tuples (best-effort, wrapped in try/catch):
+        - user:{userId} → admin → tenant:{tenantId}
+        - user:{userId} → member → tenant:{tenantId}
+        Do NOT write user:{userId} → admin → system:platform (that is only for explicit promotion)
+     i. Call insertAuditLog with action 'auth.tenant.registered'
+     j. Call issueTokens to create access + refresh tokens for the new user
+     k. Return { tokens, tenant: sanitizeTenant(newTenant), user: sanitizeUser(newUser) }
+   - Wire registerTenant into the return object of createAuthService
+
+4. ADD route in apps/auth-server/src/routes/auth.ts:
+   - Register BEFORE the sign-up route (order matters for path matching)
+   - POST /api/v1/auth/register-tenant
+   - No requireAuth hook (this is a PUBLIC endpoint)
+   - No x-tenant-id header required
+   - Parse body with registerTenantRequestSchema
+   - Call authService.registerTenant(body)
+   - Return 201 with { data: { tokens, tenant, user } }
+   - Structured Pino log: 'Tenant registered', tenantId, userId (no secrets)
+
+5. ADD unit tests:
+   File: apps/auth-server/tests/unit/routes/register-tenant.test.ts
+   - Test POST /auth/register-tenant creates tenant, user, and returns tokens
+   - Test returns 400 for invalid email format
+   - Test returns 400 for password too short
+   - Test returns 400 for missing organizationName
+   - Test returns 409/400 for duplicate email
+   - Test returns 409/400 for duplicate slug
+   - Test auto-generates slug from organization name when slug not provided
+   - Test auto-generated slug deduplication (appends suffix when taken)
+   - Test OpenFGA tuples are written for admin + member on tenant (NOT system:platform)
+   - Test succeeds even if OpenFGA writeTuple fails (best-effort)
+
+   File: apps/auth-server/tests/unit/services/auth-service-register-tenant.test.ts
+   - Test registerTenant creates tenant with correct fields
+   - Test registerTenant hashes password via passwordService
+   - Test slugify helper produces valid kebab-case
+   - Test generateUniqueSlug appends counter on collision
+
+CONSTRAINTS:
+- This endpoint does NOT require authentication (it IS the registration)
+- This endpoint does NOT require x-tenant-id header
+- Does NOT grant system:platform admin — only tenant-level admin
+- OpenFGA tuple writes are best-effort — must not block registration
+- Slug must be valid kebab-case (lowercase alphanumeric + hyphens)
+- Follow existing patterns in auth-service.ts and auth.ts exactly
+- All errors use BastionError hierarchy (ValidationError, etc.)
+- No raw SQL — use existing Drizzle query builders
+- Secrets never in logs or error messages
+
+VALIDATION:
+pnpm --filter @bastion/auth-types test && pnpm --filter @bastion/auth-types typecheck
+pnpm --filter @bastion/auth-server test && pnpm --filter @bastion/auth-server typecheck && pnpm lint
+
+DONE WHEN:
+- POST /api/v1/auth/register-tenant creates tenant + user + tokens atomically
+- Auto-generated slugs are unique and valid kebab-case
+- OpenFGA grants tenant admin (not platform admin) permissions
+- All existing tests still pass
+- All new endpoints have tests covering happy path and error cases

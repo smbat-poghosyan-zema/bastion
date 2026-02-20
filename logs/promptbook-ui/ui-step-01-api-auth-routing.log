@@ -1,0 +1,48 @@
+All done. Here's a summary of everything built:
+
+## Summary
+
+### Files Created (30 files)
+
+**Config & Core:**
+- `src/config/env.ts` — Typed environment config (VITE_API_BASE_URL, VITE_TENANT_ID)
+- `src/lib/api-client.ts` — Typed fetch wrapper with auto header injection, 401 refresh retry with deduplication, error parsing into `ApiError`
+- `src/stores/auth-store.ts` — Zustand auth store with signIn, signUp, signOut, refreshSession, MFA flow, JWT decode for user info
+- `src/hooks/use-auth.ts` — Convenience wrapper around the auth store
+
+**Services (7 files):**
+- `src/services/auth-api.ts` — signIn, signUp, refresh, revoke, logout, password reset, email verify
+- `src/services/mfa-api.ts` — getStatus, enrollTOTP, verifyTOTPEnrollment, disableTOTP, generateBackupCodes, verifyMFA
+- `src/services/users-api.ts` — CRUD + roles assign/remove
+- `src/services/tenants-api.ts` — create, get, delete
+- `src/services/clients-api.ts` — CRUD
+- `src/services/roles-api.ts` — CRUD + createPermission
+- `src/services/sessions-api.ts` — list, get, revoke, revokeAll
+
+**Layout Components (5 files):**
+- `src/components/layout/auth-layout.tsx` — Centered card with Bastion shield logo
+- `src/components/layout/admin-layout.tsx` — Sidebar + topbar + content with responsive mobile sheet
+- `src/components/layout/sidebar.tsx` — 7 nav items with lucide icons, collapse toggle, active state
+- `src/components/layout/topbar.tsx` — Breadcrumbs, theme toggle, user dropdown with logout
+- `src/components/layout/protected-route.tsx` — Auth guard with loading spinner
+
+**Shared Components (7 files):**
+- `data-table.tsx`, `page-header.tsx`, `confirm-dialog.tsx`, `loading-spinner.tsx`, `empty-state.tsx`, `theme-toggle.tsx`, `error-boundary.tsx`
+
+**Routing & Entry:**
+- `src/pages/placeholder.tsx` — 26 placeholder pages for all routes
+- `src/app.tsx` — Full React Router v7 setup with QueryClientProvider + Toaster + ErrorBoundary
+- `src/main.tsx` — Auth initialization on load
+
+**Tests (4 test files + 2 mock files):**
+- `src/tests/mocks/handlers.ts` — MSW handlers for auth, MFA, sessions
+- `src/tests/mocks/server.ts` — MSW server setup
+- `src/tests/unit/lib/api-client.test.ts` — 8 tests (headers, 401 retry, error parsing)
+- `src/tests/unit/stores/auth-store.test.ts` — 10 tests (signIn, MFA, signOut, refresh, clearAuth)
+- `src/tests/unit/components/protected-route.test.tsx` — 3 tests (loading, redirect, render)
+
+### Verification Results
+- **typecheck**: 0 errors
+- **lint**: 0 errors (3 warnings from pre-existing shadcn components)
+- **build**: Success (484KB JS, 30KB CSS)
+- **test**: 22/22 passing across 4 test files

@@ -1,0 +1,30 @@
+You are the QA Agent. Use your browser tool to test the Bastion UI.
+Base URL: http://localhost:5173
+
+Read AGENTS.md before starting.
+
+TEST CASE: Sign in, verify dashboard loads, verify tenant switcher works.
+
+STEPS:
+1. Navigate to http://localhost:5173/sign-up
+   Create account: mt-test-{timestamp}@bastion.dev / MultiTenant123! / MT Test User
+   → VERIFY: Redirected to dashboard
+
+2. Check topbar:
+   → VERIFY: Tenant switcher visible with tenant name (not empty)
+
+3. Check dashboard:
+   → VERIFY: Loads without errors, stat cards show data
+   → VERIFY: "Getting Started" card appears
+
+4. Check sidebar:
+   → VERIFY: Nav items: Dashboard, Getting Started, Users, Clients, Roles, Sessions, Settings
+
+5. Click tenant switcher dropdown:
+   → VERIFY: Shows available tenants with check mark on current
+
+IF ANY STEP FAILS:
+1. Screenshot, check /tmp/auth-server.log, check console errors
+2. Fix code, validate, restart, re-test
+
+DONE WHEN: Sign-in succeeds, tenant switcher works, dashboard loads.

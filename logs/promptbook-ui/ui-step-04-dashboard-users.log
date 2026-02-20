@@ -1,0 +1,29 @@
+All done. Here's a summary of what was built:
+
+## Files Created/Modified
+
+### New Pages
+- **`src/pages/admin/dashboard.tsx`** - Dashboard with 4 stat cards (Total Users, Clients, Roles, Active Sessions) in a responsive 2/4-col grid with skeleton loading states
+- **`src/pages/admin/users/users-list.tsx`** - Users list with DataTable, avatar+name column, status badges, email verified icons, date formatting, action dropdown (View/Delete), pagination
+- **`src/pages/admin/users/user-create.tsx`** - Create user page with Card wrapper, UserForm in create mode, mutation to API, navigation to new user on success
+- **`src/pages/admin/users/user-detail.tsx`** - User detail with tabs (Details/Roles), edit form, role assignment dialog with available role filtering, role removal with confirm, delete user button
+
+### New Component
+- **`src/components/forms/user-form.tsx`** - Dual-mode form (create/edit) with React Hook Form + local Zod v3 schemas, fields: email, displayName, password (create only), status (Select), emailVerified (Checkbox), avatarUrl (edit only)
+
+### Modified Files
+- **`src/app.tsx`** - Updated imports to use real pages instead of placeholders for Dashboard, UsersListPage, UserCreatePage, UserDetailPage
+- **`src/pages/placeholder.tsx`** - Removed replaced placeholder exports
+- **`src/tests/mocks/handlers.ts`** - Added MSW handlers for all admin user/role/client endpoints
+- **`src/tests/setup.ts`** - Added ResizeObserver polyfill for Radix UI in jsdom
+
+### Tests
+- **`src/tests/unit/pages/users-list.test.tsx`** - 6 tests: rendering, rows, badges, empty state, pagination, navigation
+- **`src/tests/unit/pages/user-create.test.tsx`** - 4 tests: form fields, validation, submit + navigate, back button
+- **`src/tests/unit/pages/user-detail.test.tsx`** - 6 tests: pre-filled form, tabs, roles display, assign button, delete button, back navigation
+
+### Results
+- `pnpm typecheck` - 0 errors
+- `pnpm lint` - 0 errors (3 pre-existing warnings in UI components)
+- `pnpm build` - success
+- `pnpm test` - 75/75 tests passing across 13 test files

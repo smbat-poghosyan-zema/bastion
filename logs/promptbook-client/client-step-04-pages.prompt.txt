@@ -1,0 +1,15 @@
+Read AGENTS.md fully. You are the UI Agent.
+
+Implement pages for apps/sample-app/. Read src/stores/auth-store.ts first. Use plain Tailwind, no component library.
+
+1. src/components/layout.tsx: Nav bar (app title, Dashboard/Profile links, user email, Sign Out button). Outlet for content.
+2. src/pages/sign-in.tsx: Email+password form, calls signIn, navigates to /dashboard, error handling, link to /sign-up.
+3. src/pages/sign-up.tsx: Email+password+displayName form, calls signUp, navigates to /dashboard, link to /sign-in.
+4. src/pages/dashboard.tsx (protected): Shows decoded JWT claims table (sub, email, tenant_id, iat, exp). Live expiry countdown. Raw token display (collapsible).
+5. src/pages/profile.tsx (protected): Fetches /sample-api/api/me and /sample-api/api/notes via api-client. Shows user info and notes. Handles errors gracefully.
+6. src/app.tsx: Router — public: /sign-in, /sign-up. Protected (Layout+ProtectedRoute): /dashboard, /profile. Root redirects to /dashboard.
+7. src/main.tsx: BrowserRouter, globals.css import, auth store initialize.
+
+VALIDATION:
+pnpm --filter @bastion/sample-app build && pnpm --filter @bastion/sample-app typecheck && pnpm --filter @bastion/sample-app lint
+Fix any issues until all commands pass.

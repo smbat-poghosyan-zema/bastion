@@ -1,0 +1,43 @@
+Read AGENTS.md fully. You are the Core Agent.
+
+TASK: Verify the social auth type definitions in @bastion/auth-types are correct
+and complete. Code was pre-generated — check it, fix bugs, and add missing tests.
+
+VERIFY:
+1. Read packages/auth-types/src/models/federated-identity.ts:
+   - SUPPORTED_SOCIAL_PROVIDERS should be ['google'] as const
+   - socialProviderSchema: z.enum(SUPPORTED_SOCIAL_PROVIDERS)
+   - federatedIdentitySchema: id (uuid), userId (uuid), tenantId (uuid),
+     provider (socialProviderSchema), providerSubjectId (string 1-255),
+     providerEmail (email nullable), providerDisplayName (string nullable),
+     providerAvatarUrl (url nullable), metadata (record default {}),
+     lastUsedAt (date nullable), createdAt, updatedAt
+   - createFederatedIdentitySchema, updateFederatedIdentitySchema derived properly
+   - Type exports: SocialProvider, FederatedIdentity, CreateFederatedIdentity, etc.
+
+2. Read packages/auth-types/src/api/social-requests.ts:
+   - socialAuthorizeRequestSchema: { provider, redirectUri? }
+   - socialCallbackQuerySchema: { code, state }
+   - socialExchangeTicketRequestSchema: { ticket min(1) }
+   - socialAuthorizeResponseSchema: { redirectUrl: url }
+   - linkedSocialAccountSchema: { id, provider, providerEmail nullable, createdAt, lastUsedAt nullable }
+   - linkedAccountsResponseSchema: { accounts: array }
+   - All types exported
+
+3. Read packages/auth-types/src/constants.ts:
+   - OAUTH_STATE_TTL_SECONDS = 600
+   - SOCIAL_AUTH_TICKET_TTL_SECONDS = 300
+
+4. Verify barrel exports in models/index.ts, api/index.ts, src/index.ts.
+
+FIX: If any schema is missing, malformed, or not exported, fix it.
+
+5. Add/verify tests:
+   - socialProviderSchema accepts "google", rejects "facebook"
+   - socialAuthorizeRequestSchema validates correctly
+   - linkedSocialAccountSchema handles nullable providerEmail
+   - federatedIdentitySchema validates all required fields
+
+VALIDATION:
+pnpm --filter @bastion/auth-types test && pnpm typecheck && pnpm lint
+Fix any issues until all commands pass.

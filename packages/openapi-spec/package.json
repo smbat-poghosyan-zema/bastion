@@ -1,0 +1,30 @@
+{
+  "name": "@bastion/openapi-spec",
+  "version": "0.0.0",
+  "type": "module",
+  "exports": {
+    ".": {
+      "import": "./dist/index.js",
+      "types": "./dist/index.d.ts"
+    }
+  },
+  "scripts": {
+    "build": "echo 'No build step'",
+    "validate": "redocly lint spec.yaml",
+    "generate": "openapi-typescript spec.yaml -o generated/api-types.ts",
+    "test": "vitest run",
+    "test:unit": "vitest run",
+    "test:integration": "echo 'No integration tests yet'",
+    "test:coverage": "vitest run --coverage",
+    "lint": "eslint src/",
+    "lint:fix": "eslint src/ --fix",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@redocly/cli": "^2.17.0",
+    "@vitest/coverage-v8": "^2.1.8",
+    "openapi-typescript": "^7.12.0",
+    "typescript": "^5.7.2",
+    "vitest": "^2.1.8"
+  }
+}

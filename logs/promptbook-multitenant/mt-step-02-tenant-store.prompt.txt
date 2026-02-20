@@ -1,0 +1,47 @@
+Read AGENTS.md fully. You are the Core Agent building the tenant context system for @bastion/bastion-ui.
+
+PROBLEM: The API client (apps/bastion-ui/src/lib/api-client.ts line 104) uses env.tenantId
+which is a compile-time constant from VITE_TENANT_ID. To support multi-tenant switching,
+the tenant ID must come from a runtime Zustand store.
+
+REFERENCE FILES (read ALL of these first):
+- apps/bastion-ui/src/lib/api-client.ts — current API client with env.tenantId at line 104
+- apps/bastion-ui/src/stores/auth-store.ts — Zustand store pattern with registerAuthCallbacks
+- apps/bastion-ui/src/config/env.ts — current VITE_TENANT_ID config
+- apps/bastion-ui/src/services/tenants-api.ts — existing tenant API service
+- apps/bastion-ui/src/components/layout/protected-route.tsx — auth guard pattern
+- apps/bastion-ui/src/hooks/use-auth.ts — hook wrapper pattern
+
+BUILD:
+
+1. CREATE apps/bastion-ui/src/stores/tenant-store.ts:
+   Zustand store with: currentTenantId, currentTenant, availableTenants, isLoading, isPlatformAdmin
+   Actions: setCurrentTenant, fetchAvailableTenants (GET /admin/users/me/tenants), checkPlatformAdmin, clear
+   Persist currentTenantId to localStorage 'bastion-current-tenant'
+   Register callback for API client (same pattern as registerAuthCallbacks)
+
+2. MODIFY apps/bastion-ui/src/lib/api-client.ts:
+   Add registerTenantCallback. In buildHeaders, use getTenantId() || env.tenantId as fallback.
+
+3. MODIFY apps/bastion-ui/src/stores/auth-store.ts:
+   After signIn/signUp/initialize: fetch tenant context. In clearAuth: clear tenant store.
+
+4. MODIFY apps/bastion-ui/src/components/layout/protected-route.tsx:
+   Check tenant loading state after auth check.
+
+5. CREATE apps/bastion-ui/src/hooks/use-tenant.ts
+
+6. ADD MSW handlers for /admin/users/me, /admin/users/me/tenants, /admin/tenants
+
+7. ADD tests for tenant-store and updated api-client
+
+CONSTRAINTS:
+- Avoid circular imports via callback pattern
+- Keep VITE_TENANT_ID as fallback
+- All existing tests must pass
+
+VALIDATION:
+pnpm --filter @bastion/bastion-ui typecheck && pnpm --filter @bastion/bastion-ui lint
+pnpm --filter @bastion/bastion-ui build && pnpm --filter @bastion/bastion-ui test
+
+Fix ALL issues until every command passes.

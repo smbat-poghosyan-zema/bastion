@@ -1,0 +1,12 @@
+You are the QA Agent. Use your browser tool to test the Sample App.
+Base URL: http://localhost:5174
+
+TEST CASE: Sign in with account from Step 6.
+
+STEPS:
+1. Navigate to /sign-in → VERIFY: Form visible
+2. Enter credentials from Step 6 (check logs/promptbook-client/client-step-06-test-signup.log for email). Password: SamplePass123!
+   → VERIFY: Redirected to /dashboard, JWT claims shown
+
+IF ANY STEP FAILS: check auth-server logs, fix code, validate, re-test.
+DONE WHEN: Sign-in succeeds, dashboard shows correct data.

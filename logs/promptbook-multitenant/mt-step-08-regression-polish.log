@@ -1,0 +1,34 @@
+## Summary
+
+All validation commands pass. Here's what was done:
+
+### Status at Start
+- **bastion-ui**: All 335 tests passing, coverage meeting thresholds (90.9% statements)
+- **sample-app**: All 45 tests passing, but **coverage failing** at 43.57% (threshold: 90%)
+- **auth-server**: All 477 tests passing
+- **Global lint**: Failing due to `no-console` error in `auth-server/src/server.ts`
+
+### Changes Made
+
+**New test files for sample-app** (8 files, 50 new tests):
+1. `src/tests/unit/lib/auth-client.test.ts` — Tests for BastionClient factory (creation, caching, reset)
+2. `src/tests/unit/components/protected-route.test.tsx` — Loading, redirect, and authenticated states
+3. `src/tests/unit/components/layout.test.tsx` — Navigation, tenant chip, sign-out, user email
+4. `src/tests/unit/pages/sign-in.test.tsx` — Form rendering, submit, errors, loading states
+5. `src/tests/unit/pages/sign-up.test.tsx` — Form rendering, submit, errors, loading states
+6. `src/tests/unit/pages/dashboard.test.tsx` — JWT claims, countdown, raw token toggle, connection info
+7. `src/tests/unit/pages/profile.test.tsx` — User info, notes, error states, loading
+8. `src/tests/unit/pages/app.test.tsx` — Routing, redirects, protected routes
+
+**Dependency added**: `@testing-library/user-event` to sample-app devDependencies
+
+**Bug fix**: Added `eslint-disable-next-line no-console` to `auth-server/src/server.ts:149` (legitimate pre-logger console.error)
+
+### Final Results
+| Check | bastion-ui | sample-app | auth-server | Global |
+|-------|-----------|------------|-------------|--------|
+| **Typecheck** | Pass | Pass | Pass | 19/19 |
+| **Lint** | 0 errors, 3 warnings | 0 errors | 0 errors | 19/19 |
+| **Build** | Pass | Pass | N/A | - |
+| **Tests** | 335 pass (41 files) | 95 pass (12 files) | 477 pass (37 files) | - |
+| **Coverage** | 90.9% stmts, 84.8% branch | **97.4% stmts, 89.3% branch** | N/A | - |

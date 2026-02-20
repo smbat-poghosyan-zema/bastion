@@ -1,0 +1,55 @@
+The empty state logic at line 224 is logically redundant (when `accounts.length === 0`, `linkedProviders` is an empty Set so `.has('google')` is always `false`). However, it's also unreachable in practice when the "Available providers" card is already shown above it for the no-accounts case. This doesn't cause any test failure or functional issue — it's dead code that's harmless. The tests all pass and nothing references this visually in a way that conflicts.
+
+All validations are complete. Here's a summary of findings:
+
+---
+
+## Verification Summary
+
+### 1. `social-accounts.tsx` ✅
+- `useQuery` fetches `listSocialAccounts` via `authApi.listSocialAccounts()` with key `['social', 'accounts']`
+- Displays linked accounts with provider icons, email, dates, Connected badge
+- `ConfirmDialog` wraps the Disconnect button for each linked account
+- `handleConnect` redirects to `authApi.socialAuthorize({ provider })` → `window.location.href`
+- `handleUnlink` calls `authApi.unlinkSocialAccount(account.id)` with error handling and toast feedback
+
+### 2. `settings-layout.tsx` ✅
+- Tab navigation with `NavLink` for `MFA` → `/admin/settings/mfa` and `Connected Accounts` → `/admin/settings/social`
+- Active styling: `border-primary text-primary` when active, `border-transparent text-muted-foreground` otherwise
+
+### 3. `app.tsx` ✅
+- Settings route nested under `ProtectedRoute > AdminLayout > SettingsLayout`
+- `/admin/settings` index redirects to `/admin/settings/mfa`
+- `/admin/settings/mfa` → `MfaSettingsPage`, `/admin/settings/social` → `SocialAccountsPage`
+
+### 4. `sidebar.tsx` ✅
+- Settings nav item: `{ to: '/admin/settings', label: 'Settings', icon: Settings }` in `TENANT_NAV_ITEMS`
+
+### Validation Results
+| Command | Status |
+|---|---|
+| `pnpm --filter @bastion/bastion-ui test` | ✅ 435 tests pass (52 files) |
+| `pnpm --filter @bastion/bastion-ui build` | ✅ Builds successfully |
+| `pnpm typecheck` | ✅ 0 TypeScript errors |
+| `pnpm lint` | ✅ 0 errors (3 pre-existing warnings in shadcn/ui generated files) |
+
+No fixes were needed — all files are correctly implemented and all checks pass.
+
+---
+
+## Handoff Note
+
+**Files verified (no modifications needed):**
+- `apps/bastion-ui/src/pages/admin/settings/social-accounts.tsx`
+- `apps/bastion-ui/src/components/layout/settings-layout.tsx`
+- `apps/bastion-ui/src/app.tsx`
+- `apps/bastion-ui/src/components/layout/sidebar.tsx`
+- `apps/bastion-ui/src/tests/unit/pages/social-accounts.test.tsx`
+- `apps/bastion-ui/src/tests/mocks/handlers.ts` (confirmed social account mock handlers present)
+- `apps/bastion-ui/src/services/auth-api.ts` (confirmed `listSocialAccounts`, `unlinkSocialAccount`, `socialAuthorize`)
+
+**No new environment variables introduced.**
+
+**Assumptions:** The 3 lint warnings in shadcn/ui generated files (`badge.tsx`, `button.tsx`, `form.tsx`) are pre-existing and acceptable — they're `react-refresh/only-export-components` warnings from the UI library scaffolding, not errors.
+
+**Known gaps for the next agent:** The empty state paragraph at `social-accounts.tsx:224` is logically redundant (unreachable when "Available providers" card is shown) but harmless. Could be cleaned up in a future refactor pass.

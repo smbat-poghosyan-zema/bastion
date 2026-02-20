@@ -1,0 +1,17 @@
+---
+
+## QA Test Results: ALL 9 STEPS PASSED
+
+| Step | Description | Result |
+|------|------------|--------|
+| 1 | Sign out / verify no session | PASS — Redirected to `/sign-in` |
+| 2 | Register "Integration Corp" | PASS — Org created, redirected to getting-started |
+| 3 | Create SPA client via wizard | PASS — "Integration Test App" created, toast confirmed |
+| 4 | Copy credentials | PASS — Both Tenant ID and Client ID are valid UUIDs |
+| 5 | Navigate to sample app | PASS — Setup page accessible at `/setup` |
+| 6 | Configure sample app | PASS — Saved, redirected to `/sign-in` |
+| 7 | Create user in bastion-ui | PASS — "Sample User" created with verified email |
+| 8 | Sign in to sample app | PASS — No errors, redirected to `/dashboard` |
+| 9 | Verify context & JWT claims | PASS — Email, tenant_id, sub, expiry all correct |
+
+**The complete tenant admin self-service flow works end-to-end:** A new organization was registered, a client was created via the Getting Started wizard, credentials were configured in the sample app, a user was created, and that user successfully signed in — all without any platform admin involvement.

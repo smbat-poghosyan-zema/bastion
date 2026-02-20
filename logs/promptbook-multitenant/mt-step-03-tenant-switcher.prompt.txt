@@ -1,0 +1,38 @@
+Read AGENTS.md fully. You are the UI Agent building the tenant switcher and layout updates for @bastion/bastion-ui.
+
+REFERENCE FILES (read ALL of these first):
+- apps/bastion-ui/src/components/layout/topbar.tsx — current topbar
+- apps/bastion-ui/src/components/layout/sidebar.tsx — current sidebar
+- apps/bastion-ui/src/components/layout/admin-layout.tsx — layout wrapper
+- apps/bastion-ui/src/stores/tenant-store.ts — tenant store (Step 2)
+- apps/bastion-ui/src/hooks/use-tenant.ts — tenant hook (Step 2)
+- apps/bastion-ui/src/components/ui/popover.tsx — Popover component
+- apps/bastion-ui/src/components/ui/badge.tsx — Badge component
+- apps/bastion-ui/src/lib/query-client.ts — for cache invalidation
+
+BUILD:
+
+1. CREATE apps/bastion-ui/src/components/shared/tenant-switcher.tsx:
+   Popover showing current tenant + dropdown of available tenants. On switch: setCurrentTenant,
+   invalidate all queries, show toast. Static label if only one tenant. Nothing if zero.
+
+2. CREATE apps/bastion-ui/src/components/shared/platform-admin-badge.tsx:
+   Badge with Crown icon when isPlatformAdmin is true.
+
+3. MODIFY topbar.tsx: Add TenantSwitcher and PlatformAdminBadge.
+
+4. MODIFY sidebar.tsx: Split nav into TENANT_NAV_ITEMS (always shown) and
+   PLATFORM_NAV_ITEMS (Tenants — only for platform admins).
+
+5. ADD tests for tenant-switcher, platform-admin-badge, sidebar permission behavior.
+
+CONSTRAINTS:
+- TenantSwitcher must invalidate ALL TanStack Query caches on switch
+- Mobile responsive
+- No API calls from switcher — reads store only
+
+VALIDATION:
+pnpm --filter @bastion/bastion-ui typecheck && pnpm --filter @bastion/bastion-ui lint
+pnpm --filter @bastion/bastion-ui build && pnpm --filter @bastion/bastion-ui test
+
+Fix ALL issues until every command passes.

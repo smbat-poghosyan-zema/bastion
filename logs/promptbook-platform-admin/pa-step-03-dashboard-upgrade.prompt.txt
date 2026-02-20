@@ -1,0 +1,88 @@
+Read AGENTS.md fully. You are the UI Agent upgrading the admin dashboard for platform admin views in @bastion/bastion-ui.
+
+REFERENCE FILES (read ALL of these first):
+- apps/bastion-ui/src/pages/admin/dashboard.tsx — current dashboard with StatCard, QuickAction, usePermissions
+- apps/bastion-ui/src/hooks/use-permissions.ts — isPlatformAdmin, canManageTenants flags
+- apps/bastion-ui/src/services/tenants-api.ts — existing tenant API service pattern
+- apps/bastion-ui/src/lib/api-client.ts — apiClient.get/post pattern
+- apps/bastion-ui/src/components/shared/require-permission.tsx — permission wrapper component
+
+BUILD:
+
+1. CREATE apps/bastion-ui/src/services/platform-api.ts:
+   - Import apiClient from '@/lib/api-client'
+   - Define PlatformStats interface:
+     { totalUsers: number; totalClients: number; totalRoles: number;
+       totalSessions: number; totalTenants: number }
+   - Define PlatformUser interface:
+     { id: string; email: string; displayName: string; status: string;
+       tenantId: string; tenantName: string; tenantSlug: string;
+       createdAt: string; updatedAt: string }
+   - Define PlatformClient interface:
+     { id: string; name: string; type: string; tenantId: string;
+       tenantName: string; tenantSlug: string; createdAt: string }
+   - Export platformApi object with methods:
+     getPlatformStats(): Promise<{ data: PlatformStats }>
+       → apiClient.get('/api/v1/admin/platform/stats')
+     listPlatformUsers(page = 1, limit = 20): Promise<PaginatedResponse<PlatformUser>>
+       → apiClient.get(`/api/v1/admin/platform/users?page=${page}&limit=${limit}`)
+     listPlatformClients(page = 1, limit = 20): Promise<PaginatedResponse<PlatformClient>>
+       → apiClient.get(`/api/v1/admin/platform/clients?page=${page}&limit=${limit}`)
+
+2. MODIFY apps/bastion-ui/src/pages/admin/dashboard.tsx:
+   - Import platformApi from '@/services/platform-api'
+   - Import Globe (or BarChart3) icon from lucide-react for platform section
+   - Add a new useQuery for platform stats (only when isPlatformAdmin):
+     const platformStatsQuery = useQuery({
+       queryKey: ['platform', 'stats'],
+       queryFn: () => platformApi.getPlatformStats(),
+       enabled: isPlatformAdmin,
+     });
+   - BEFORE the existing per-tenant stats section, add a "Platform Overview" section:
+     Wrapped in <RequirePermission permission="canManageTenants">
+     a. Section heading: "Platform Overview" with Globe icon
+     b. Grid of StatCards:
+        - Total Users (all tenants) — Users icon
+        - Total Clients (all tenants) — KeyRound icon
+        - Total Roles (all tenants) — Shield icon
+        - Active Sessions (all tenants) — MonitorSmartphone icon
+        - Total Tenants — Building2 icon
+     c. Below stats, add two quick action links:
+        - "View all users" → /admin/users (with query param ?view=all-tenants or via state)
+        - "View all clients" → /admin/clients (same)
+   - Rename the existing stats section heading to "Current Tenant" (add text-muted-foreground subtitle
+     showing the current tenant name from useTenant)
+   - Add a <Separator /> between Platform Overview and Current Tenant sections
+
+3. ADD tests:
+   File: apps/bastion-ui/src/tests/unit/pages/dashboard-platform.test.tsx
+   - Test platform overview section renders when isPlatformAdmin is true
+   - Test platform overview section is hidden when isPlatformAdmin is false
+   - Test platform stats query is only enabled for platform admins
+   - Test "View all users" and "View all clients" links are present for platform admins
+   - Test "Current Tenant" section still renders for all users
+
+   Update MSW handlers in apps/bastion-ui/src/tests/mocks/handlers.ts:
+   - Add handler for GET /api/v1/admin/platform/stats:
+     Return { data: { totalUsers: 42, totalClients: 8, totalRoles: 12,
+       totalSessions: 156, totalTenants: 3 } }
+
+CONSTRAINTS:
+- Platform overview section only renders when isPlatformAdmin is true
+- Use existing StatCard component pattern (do not create new components)
+- Platform stats query must have enabled: isPlatformAdmin to avoid 403 errors for non-admins
+- Keep dashboard.tsx under 300 lines — extract platform section into a sub-component if needed
+- The "Current Tenant" section must remain visible for all users including platform admins
+- Follow existing import and code patterns in dashboard.tsx
+
+VALIDATION:
+pnpm --filter @bastion/bastion-ui typecheck
+pnpm --filter @bastion/bastion-ui build
+pnpm --filter @bastion/bastion-ui test
+
+DONE WHEN:
+- Platform admins see "Platform Overview" section with aggregated stats at the top
+- Non-platform admins see no platform section
+- "Current Tenant" section appears below for all users
+- Links to cross-tenant user/client views are present for platform admins
+- All existing tests still pass

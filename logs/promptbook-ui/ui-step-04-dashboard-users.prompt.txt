@@ -1,0 +1,87 @@
+Read AGENTS.md. You are the UI Agent building the admin dashboard and user management pages
+for @bastion/bastion-ui.
+
+The layout, routing, API services, shared components (DataTable, PageHeader, ConfirmDialog, etc.)
+are already built. Use TanStack Query for all data fetching. Use the typed API service functions.
+
+Admin API endpoints for users:
+  POST   /api/v1/admin/users          → { data: User }
+  GET    /api/v1/admin/users?page=&limit= → { data: User[], pagination: { page, limit, total, totalPages } }
+  GET    /api/v1/admin/users/:id      → { data: User }
+  PATCH  /api/v1/admin/users/:id      → { data: User }
+  DELETE /api/v1/admin/users/:id      → { success }
+  GET    /api/v1/admin/users/:id/roles → { data: Role[] }
+  POST   /api/v1/admin/roles/assign   body: { userId, roleId } → { success }
+  POST   /api/v1/admin/roles/remove   body: { userId, roleId } → { success }
+  GET    /api/v1/admin/roles          → { data: Role[] }
+
+Zod schemas: adminCreateUserRequestSchema, adminUpdateUserRequestSchema, adminAssignRoleRequestSchema.
+
+BUILD:
+
+1. src/pages/admin/dashboard.tsx:
+   - Page title "Dashboard" with description "Overview of your Bastion instance".
+   - 4 stat cards in a responsive grid (2 cols on mobile, 4 on desktop):
+     - Total Users: fetch GET /api/v1/admin/users?page=1&limit=1, read pagination.total
+     - Total Clients: fetch GET /api/v1/admin/clients, count data array length
+     - Total Roles: fetch GET /api/v1/admin/roles, count data array length
+     - Active Sessions: fetch GET /api/v1/sessions, count sessions array length
+   - Each card shows: icon (lucide), label, count, skeleton while loading.
+   - Use TanStack Query with staleTime: 30000 for caching.
+
+2. src/components/forms/user-form.tsx:
+   - Mode prop: 'create' | 'edit'.
+   - For create: React Hook Form + adminCreateUserRequestSchema.
+     Fields: email, displayName, password, status (Select: active/inactive/suspended), emailVerified (Checkbox).
+   - For edit: React Hook Form + adminUpdateUserRequestSchema.
+     Fields: email, displayName, status (+ 'deleted' option), emailVerified, avatarUrl.
+     Pre-fill with existing user data.
+   - Submit button with loading state.
+
+3. src/pages/admin/users/users-list.tsx:
+   - PageHeader: "Users" + "Create User" button → /admin/users/new.
+   - DataTable with columns:
+     - Display Name (with Avatar)
+     - Email
+     - Status (Badge: green=active, yellow=inactive, red=suspended)
+     - Email Verified (check/x icon)
+     - Created (formatted date)
+     - Actions (dropdown: View, Delete)
+   - Pagination from API response.
+   - Use TanStack Query: useQuery(['users', page], () => listUsers(page, 20)).
+   - Delete action shows ConfirmDialog, calls deleteUser, invalidates query.
+
+4. src/pages/admin/users/user-create.tsx:
+   - PageHeader: "Create User" with back button to /admin/users.
+   - Card with UserForm mode="create".
+   - On submit: call createUser, show success toast, navigate to /admin/users/:id.
+
+5. src/pages/admin/users/user-detail.tsx:
+   - Fetch user by ID: useQuery(['user', id], () => getUser(id)).
+   - PageHeader: user display name + back button.
+   - Tabs: "Details" and "Roles".
+   - Details tab: UserForm mode="edit" with pre-filled data.
+     On submit: call updateUser, invalidate query, show success toast.
+   - Roles tab:
+     - List current roles in a simple table (Name, Description, remove button).
+     - "Assign Role" button opens a Dialog with a Select of available roles
+       (fetch all roles, filter out already-assigned ones).
+     - On assign: call assignRole, invalidate queries.
+     - On remove: ConfirmDialog, call removeRole, invalidate queries.
+   - Delete User button at bottom with ConfirmDialog → navigate to /admin/users.
+
+6. TESTS:
+   - src/tests/unit/pages/users-list.test.tsx:
+     - MSW mock: return paginated users. Verify table renders rows. Test pagination.
+   - src/tests/unit/pages/user-create.test.tsx:
+     - Fill form, submit, verify API called with correct body.
+   - src/tests/unit/pages/user-detail.test.tsx:
+     - Mock user data, verify edit form pre-filled, test role assignment.
+
+After creating everything:
+  pnpm --filter @bastion/bastion-ui typecheck
+  pnpm --filter @bastion/bastion-ui lint
+  pnpm --filter @bastion/bastion-ui build
+  pnpm --filter @bastion/bastion-ui test
+
+Fix ALL issues until every command passes.

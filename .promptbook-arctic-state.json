@@ -1,0 +1,58 @@
+{
+  "arctic-step-01-deps": {
+    "status": "done",
+    "updated_at": "2026-02-18T16:01:47.800978",
+    "started_at": "2026-02-18T15:59:28.418950",
+    "pid": "208832",
+    "finished_at": "2026-02-18T16:01:47.800987"
+  },
+  "arctic-step-02-provider": {
+    "status": "done",
+    "updated_at": "2026-02-18T16:06:21.061773",
+    "started_at": "2026-02-18T16:01:47.909912",
+    "pid": "216115",
+    "finished_at": "2026-02-18T16:06:21.061779"
+  },
+  "arctic-step-03-config": {
+    "status": "done",
+    "updated_at": "2026-02-18T16:10:03.743618",
+    "started_at": "2026-02-18T16:06:21.139855",
+    "pid": "231249",
+    "finished_at": "2026-02-18T16:10:03.743622"
+  },
+  "arctic-step-04-tests": {
+    "status": "done",
+    "updated_at": "2026-02-18T16:18:39.784826",
+    "started_at": "2026-02-18T16:10:03.827845",
+    "pid": "242999",
+    "finished_at": "2026-02-18T16:18:39.784832"
+  },
+  "arctic-step-05-infra": {
+    "status": "done",
+    "updated_at": "2026-02-18T16:20:20.798253",
+    "started_at": "2026-02-18T16:18:39.847716",
+    "pid": "290325",
+    "finished_at": "2026-02-18T16:20:20.798259"
+  },
+  "arctic-step-06-docs": {
+    "status": "done",
+    "updated_at": "2026-02-18T16:26:41.045759",
+    "started_at": "2026-02-18T16:20:20.860473",
+    "pid": "295866",
+    "finished_at": "2026-02-18T16:26:41.045765"
+  },
+  "arctic-step-07-ui": {
+    "status": "done",
+    "updated_at": "2026-02-18T16:28:17.898835",
+    "started_at": "2026-02-18T16:26:41.107094",
+    "pid": "311917",
+    "finished_at": "2026-02-18T16:28:17.898839"
+  },
+  "arctic-step-08-regression": {
+    "status": "done",
+    "updated_at": "2026-02-18T16:32:03.603328",
+    "started_at": "2026-02-18T16:28:17.960320",
+    "pid": "317795",
+    "finished_at": "2026-02-18T16:32:03.603332"
+  }
+}

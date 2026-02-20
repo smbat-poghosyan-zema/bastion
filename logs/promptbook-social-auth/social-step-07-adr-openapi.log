@@ -1,0 +1,72 @@
+---
+
+## Ops Agent Report
+
+### 1. ADR-0007 Verification
+
+`docs/adr/0007-social-sign-in-via-logto.md` — **Verified.**
+
+- **Status**: Accepted ✓
+- **Context**: Multi-tenant social sign-in requirements, options considered (direct OAuth, Logto broker, third-party service) ✓
+- **Decision**: Logto as OIDC federation broker with `direct_sign_in` hint, PKCE S256, ticket-based token exchange, single-use Valkey state ✓
+- **Consequences**: Both positive (easy provider addition, centralized credential management) and negative (Logto dependency, two-hop latency) ✓
+
+### 2. spec.yaml Social Auth Verification
+
+**Social Auth tag**: present with correct description ✓
+
+**5 paths** confirmed:
+| Path | Method | Status |
+|------|--------|--------|
+| `/auth/social/authorize` | POST | 200/400/500 ✓ |
+| `/auth/social/callback` | GET | 302/400/500 ✓ |
+| `/auth/social/exchange-ticket` | POST | 200/401/500 ✓ |
+| `/auth/social/accounts` | GET | 200/401/500 ✓ |
+| `/auth/social/accounts/{accountId}` | DELETE | 200/400/401/404/500 ✓ |
+
+**6 schemas** all present and matching auth-types Zod schemas:
+- `SocialProvider` → `socialProviderSchema` (enum: `['google']`) ✓
+- `SocialAuthorizeRequest` → `socialAuthorizeRequestSchema` ✓
+- `SocialAuthorizeResponse` → `socialAuthorizeResponseSchema` ✓
+- `SocialExchangeTicketRequest` → `socialExchangeTicketRequestSchema` ✓
+- `LinkedSocialAccount` → `linkedSocialAccountSchema` ✓
+- `LinkedAccountsResponse` → `linkedAccountsResponseSchema` ✓
+
+**No fixes required** — spec and schemas are fully aligned.
+
+### 3. Full Validation Results
+
+| Check | Result |
+|-------|--------|
+| `pnpm test` | **24 tasks successful** — all 2,081 tests passed across 12 packages |
+| `pnpm typecheck` | **19 tasks, 0 TypeScript errors** (FULL TURBO cache hit) |
+| `pnpm lint` | **19 tasks, 0 errors** (3 pre-existing `react-refresh` warnings in generated shadcn UI components — not errors) |
+| `pnpm build` | **12 tasks successful** |
+
+**Total test count: 2,081 tests across 192 test files**
+
+Breakdown by package:
+- `auth-server`: 643 tests (48 files)
+- `bastion-ui`: 435 tests (52 files)
+- `auth-types`: 269 tests (22 files)
+- `auth-core`: 276 tests (22 files)
+- `auth-db`: 125 tests (9 files)
+- `auth-authz`: 101 tests (4 files)
+- `sample-app`: 95 tests (12 files)
+- `auth-sdk`: 59 tests (6 files)
+- `auth-events`: 27 tests (4 files)
+- `auth-observability`: 37 tests (6 files)
+- `sample-api`: 9 tests (2 files)
+- `openapi-spec`: 5 tests (1 file)
+
+---
+
+## Handoff Note
+
+**Files created/modified**: None — all documentation and schemas were already correct.
+
+**New environment variables**: None introduced.
+
+**Assumptions**: The 3 ESLint `react-refresh/only-export-components` warnings in `badge.tsx`, `button.tsx`, and `form.tsx` are pre-existing in generated shadcn/ui components and are warnings-only (not errors); the lint pipeline treats 0-error outcomes as passing.
+
+**Known gaps for next agent**: None identified in the Social Auth scope. The monorepo is in a fully green state.

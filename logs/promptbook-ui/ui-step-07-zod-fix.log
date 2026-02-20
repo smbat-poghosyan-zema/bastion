@@ -1,0 +1,36 @@
+All validations pass. Here's the summary:
+
+## Summary
+
+### Dependencies Updated
+- **zod**: `^3.23.0` → `^4.3.6` (matches `@bastion/auth-types`)
+- **@hookform/resolvers**: `^3.9.0` → `^5.2.0` (v5 supports Zod 4 auto-detection)
+
+### Files Changed: 8
+1. **`apps/bastion-ui/package.json`** — Version bumps
+2. **`sign-in-form.tsx`** — Replaced local schema with `signInRequestSchema` from `@bastion/auth-types`
+3. **`sign-up-form.tsx`** — Replaced local schema with `signUpRequestSchema.extend({ confirmPassword })` from `@bastion/auth-types`
+4. **`user-form.tsx`** — Replaced 2 local schemas with `adminCreateUserRequestSchema` and `adminUpdateUserRequestSchema` from `@bastion/auth-types`
+5. **`tenant-form.tsx`** — Replaced local schema with `adminCreateTenantRequestSchema.pick().extend()` from `@bastion/auth-types`
+6. **`role-form.tsx`** — Replaced local schema with `roleSchema.pick().extend()` from `@bastion/auth-types`
+7. **`client-form.tsx`** — Kept local schema (structural differences for `useFieldArray` with `{ value }` wrapper objects); fixed Zod 4 type narrowing for default values
+8. **`password-reset-request-form.tsx`** and **`password-reset-confirm-form.tsx`** — Kept local schemas (no auth-types equivalents); removed explicit `useForm` type params for Zod 4 compat
+
+### Local Schemas Removed: 6
+- `signInFormSchema` (sign-in-form.tsx)
+- `signUpFormSchema` full definition (sign-up-form.tsx — now extends imported schema)
+- `createUserFormSchema` (user-form.tsx)
+- `updateUserFormSchema` (user-form.tsx)
+- `tenantFormSchema` full definition (tenant-form.tsx — now derives from imported schema)
+- `roleFormSchema` full definition (role-form.tsx — now derives from imported schema)
+
+### Zod 4 API Differences Encountered
+1. **`z.input<T>` vs `z.output<T>` divergence** — Schemas with `.default()` produce different input/output types. Fields like `z.enum([...]).default('free')` have input type `T | undefined` but output type `T`. This required removing explicit `useForm<Type>` generics and letting `zodResolver` infer types.
+2. **`exactOptionalPropertyTypes` strictness** — With Zod 4's input types, `field.value` for defaulted fields can be `T | undefined`, requiring `?? fallback` when passing to components like `<Switch checked={...}>` or `<Select defaultValue={...}>`.
+3. **`@hookform/resolvers` v5** — Auto-detects Zod 4 at runtime via `_zod` property check. The `zodResolver` import path (`@hookform/resolvers/zod`) is unchanged.
+
+### Validation Results
+- `pnpm typecheck` — PASS
+- `pnpm lint` — 0 errors, 3 pre-existing warnings (shadcn components)
+- `pnpm build` — PASS
+- `pnpm test` — 33 test files, 241 tests, all passing

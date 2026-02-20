@@ -1,0 +1,70 @@
+Read AGENTS.md fully. You are the Ops Agent performing final validation.
+
+TASK: Complete regression validation of the Logto → Arctic migration.
+
+1. RUN FULL TEST SUITE:
+   pnpm test
+   → ALL tests must pass. Report total test count.
+   → If any fail, fix them before proceeding.
+
+2. RUN TYPE CHECK:
+   pnpm typecheck
+   → Zero TypeScript errors.
+
+3. RUN LINTER:
+   pnpm lint
+   → Zero warnings, zero errors.
+
+4. RUN BUILD:
+   pnpm build
+   → All packages must build successfully.
+
+5. VERIFY ZERO LOGTO REFERENCES in source code:
+   grep -ri "logto" --include="*.ts" --include="*.tsx" --include="*.yaml" --include="*.yml" \
+     --include="*.json" --include="*.env*" \
+     apps/ packages/ docker/ scripts/ .env* \
+     | grep -v node_modules | grep -v dist | grep -v coverage \
+     | grep -v ".log" | grep -v ".prompt.txt"
+
+   EXCEPTIONS ALLOWED:
+   - docs/adr/0001-*.md (superseded note)
+   - docs/adr/0007-*.md (superseded note)
+   - docs/adr/0008-*.md (migration rationale)
+   - CHANGELOG.md (historical entries)
+   - pnpm-lock.yaml (may reference old packages)
+   - logs/ directory (historical prompt logs)
+
+   NO references should remain in:
+   - Any .ts or .tsx source file
+   - Any .yaml or .yml config file
+   - Any .env or .env.example file
+   - Any package.json
+   - docker-compose.yml
+   - scripts/
+
+6. VERIFY openid-client IS GONE:
+   grep -r "openid-client" --include="*.ts" --include="*.json" \
+     apps/ packages/ | grep -v node_modules | grep -v dist | grep -v pnpm-lock
+   Should return zero results.
+
+7. VERIFY ARCTIC IS PRESENT:
+   grep -r "arctic" packages/auth-core/package.json
+   Should show "arctic" in dependencies.
+
+8. VERIFY DOCKER COMPOSE IS CLEAN:
+   docker compose -f docker/docker-compose.yml config 2>&1 | grep -i logto
+   Should return zero results.
+
+9. GENERATE A SUMMARY:
+   Report:
+   - Total tests passing
+   - Files modified in this migration
+   - Dependencies removed (openid-client, Logto container)
+   - Dependencies added (arctic)
+   - Environment variables removed (LOGTO_*)
+   - Environment variables added (GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET)
+   - ADRs created/superseded
+   - Any remaining issues or follow-up tasks
+
+DONE WHEN: All tests pass, zero type errors, zero lint errors, build succeeds,
+and zero unauthorized Logto references remain in the codebase.

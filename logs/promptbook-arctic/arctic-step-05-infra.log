@@ -1,0 +1,35 @@
+All done. Here's a summary:
+
+## Changes Made
+
+**`docker/docker-compose.yml`**
+- Removed the entire `logto:` service block (`svhd/logto:latest`, ports 3001/3002, its environment vars, and `depends_on`). Volumes (`bastion-pg-data`, `bastion-valkey-data`) untouched. Compose config validates clean with 4 services: `postgres`, `valkey`, `openfga-migrate`, `openfga`.
+
+**`.env.example`**
+- Removed `# Logto` section (4 `LOGTO_*` vars).
+- Added `# Google OAuth (Social Sign-In)` section with `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` placeholders.
+
+**`.env`**
+- Same as above — removed `LOGTO_*` vars, added `GOOGLE_CLIENT_ID`/`GOOGLE_CLIENT_SECRET` placeholders (the `OPENFGA_STORE_ID` real value was left intact).
+
+## Files Not Changed (no Logto references)
+- `docker/docker-compose.test.yml` — clean, no Logto
+- `docker/Dockerfile` — clean, no Logto
+- `scripts/setup.sh` — clean, no Logto
+- `scripts/start-services.sh` — clean, no Logto
+
+## Validation
+- `docker compose config` — valid YAML, 4 services confirmed
+- `grep -r "logto|Logto|LOGTO" docker/ scripts/setup.sh scripts/start-services.sh .env .env.example` — **zero matches**
+
+---
+
+## Handoff Note
+
+**Files modified:** `docker/docker-compose.yml`, `.env.example`, `.env`
+
+**New environment variables introduced:** `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` (placeholders — must be set from Google Cloud Console for social sign-in to work)
+
+**Assumptions:** The promptbook scripts (`run-promptbook-arctic.sh`, `run-promptbook.sh`, etc.) contain Logto references as part of their migration instructions — these are intentional documentation of the migration process and were left untouched per task scope.
+
+**Known gaps for next agent:** The OpenAPI spec (`packages/openapi-spec/spec.yaml`) has one comment referencing Logto in a token exchange description — the Docs Agent (PromptBook step for docs cleanup) should update that along with ADRs and README.

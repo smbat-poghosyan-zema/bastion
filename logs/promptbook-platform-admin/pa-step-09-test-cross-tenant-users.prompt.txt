@@ -1,0 +1,50 @@
+You are the QA Agent. Use your browser tool to test the Bastion UI.
+Base URL: http://localhost:5173
+
+Read AGENTS.md before starting.
+
+TEST CASE: Navigate to the users list and verify the "All Tenants" tab shows users across all tenants.
+
+PRECONDITION: Signed in as platform admin (from Step 8). At least one tenant with users exists.
+
+STEPS:
+1. Navigate to http://localhost:5173/admin/users
+   → VERIFY: Users list page loads without errors
+   → VERIFY: Two tabs visible at the top: "Current Tenant" and "All Tenants"
+   → VERIFY: "Current Tenant" tab is selected by default
+
+2. Check "Current Tenant" tab:
+   → VERIFY: Shows users for the current tenant only
+   → VERIFY: Standard columns visible (Name, Email, Status, Created, etc.)
+   → VERIFY: Pagination works if multiple users exist
+
+3. Click "All Tenants" tab:
+   → VERIFY: Tab switches, data reloads
+   → VERIFY: Table now includes a "Tenant" column
+   → VERIFY: Tenant column shows tenant names as badges
+   → VERIFY: Users from multiple tenants are visible (if multiple tenants exist)
+   → VERIFY: Each user row still links to the user detail page
+
+4. Test tenant filter:
+   → VERIFY: A tenant filter dropdown is visible above the table
+   → VERIFY: Dropdown lists available tenants
+   → If multiple tenants exist, select one:
+   → VERIFY: Table filters to show only users from that tenant
+   → Select "All Tenants" in the filter:
+   → VERIFY: Table shows all users again
+
+5. Test pagination on "All Tenants" tab:
+   → VERIFY: Pagination controls visible (if enough data)
+   → If pagination exists, click next page:
+   → VERIFY: Data loads correctly
+
+6. Switch back to "Current Tenant" tab:
+   → VERIFY: Shows only current tenant users again
+   → VERIFY: Tenant column is no longer visible
+
+IF ANY STEP FAILS:
+1. Take screenshot, check console for errors
+2. Check if /api/v1/admin/platform/users returns data (network tab)
+3. Fix code, validate, restart if needed, re-test
+
+DONE WHEN: "All Tenants" tab shows cross-tenant users with tenant badges, filter works, pagination works, tab switching works.

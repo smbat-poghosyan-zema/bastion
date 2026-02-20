@@ -1,0 +1,35 @@
+All tasks complete. Here's a summary of what was built:
+
+## Files Created
+
+**`apps/bastion-ui/src/components/shared/tenant-switcher.tsx`** — Popover-based tenant switcher:
+- Renders nothing when 0 tenants available
+- Static label with Building2 icon when 1 tenant
+- Popover dropdown with checkmark for current tenant when 2+ tenants
+- On switch: calls `setCurrentTenant`, invalidates all TanStack Query caches via `queryClient.invalidateQueries()`, shows success toast via sonner
+- No API calls — reads from tenant store only
+- Mobile responsive with truncated names
+
+**`apps/bastion-ui/src/components/shared/platform-admin-badge.tsx`** — Crown badge:
+- Shows `Badge` with Crown icon and "Platform Admin" text when `isPlatformAdmin` is true
+- Returns null otherwise
+- Text hidden on small screens, icon always visible
+
+**`apps/bastion-ui/src/tests/unit/components/tenant-switcher.test.tsx`** — 7 tests covering all states (0/1/multi tenants, switching, cache invalidation, current-tenant click)
+
+**`apps/bastion-ui/src/tests/unit/components/platform-admin-badge.test.tsx`** — 2 tests (visible/hidden)
+
+**`apps/bastion-ui/src/tests/unit/components/sidebar.test.tsx`** — 8 tests covering tenant nav always visible, platform nav hidden for non-admins, Platform section label, collapsed state
+
+## Files Modified
+
+**`apps/bastion-ui/src/components/layout/topbar.tsx`** — Added TenantSwitcher and PlatformAdminBadge to the right side of the topbar
+
+**`apps/bastion-ui/src/components/layout/sidebar.tsx`** — Split `NAV_ITEMS` into `TENANT_NAV_ITEMS` (always shown) and `PLATFORM_NAV_ITEMS` (Tenants — platform admins only), with a "Platform" section label separator
+
+## Validation Results
+
+- `pnpm --filter @bastion/bastion-ui typecheck` — passed
+- `pnpm --filter @bastion/bastion-ui lint` — 0 errors (3 pre-existing warnings in UI primitives)
+- `pnpm --filter @bastion/bastion-ui build` — passed
+- `pnpm --filter @bastion/bastion-ui test` — **37 files, 272 tests passed**

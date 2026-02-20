@@ -1,0 +1,25 @@
+## Full E2E Regression Test - COMPLETE
+
+All 12 steps passed:
+
+| Step | Test | Result |
+|------|------|--------|
+| 1 | Sign out / verify `/sign-in` | PASS |
+| 2 | Sign up `regression-1770901646@bastion.dev` | PASS |
+| 3 | Dashboard loads without errors | PASS |
+| 4 | Create user `regression-user@bastion.dev` | PASS |
+| 5 | View user detail (name, email, status, tabs) | PASS |
+| 6 | Create role "tester" | PASS |
+| 7 | Assign "tester" to user | PASS |
+| 8 | Create client "Regression App" | PASS |
+| 9 | Sessions page (current session visible) | PASS |
+| 10 | Sign out + protected routes blocked | PASS |
+| 11 | Sign in + data persisted (users=2, clients=3, roles=4) | PASS |
+| 12 | Navigate all admin pages (Dashboard, Users, Tenants, Clients, Roles, Sessions, Settings/MFA) | PASS |
+
+### Notes
+- **Auth tokens are in-memory only** - full page reloads (browser refresh / `navigate_page` to URL) lose the session. In-app SPA navigation works correctly. This is a known pattern for security (no tokens in localStorage/cookies), but worth noting.
+- **First-user admin auto-assignment** depends on OpenFGA being available and user count being 0 in the tenant. In our case, existing users from prior testing meant the new registration got `member` instead of `admin`. Manual OpenFGA tuple write was needed to grant admin access for testing.
+- **Zero console errors** across all navigations after sign-in.
+
+The Bastion UI is functioning correctly across all core flows.

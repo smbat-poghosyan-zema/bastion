@@ -1,0 +1,35 @@
+---
+
+## QA Test Report
+
+### Test Case: Sign in, verify dashboard loads, verify tenant switcher works
+
+| Step | Test | Result |
+|------|------|--------|
+| 1 | Sign-up → redirected to dashboard | **PASS** |
+| 2 | Tenant switcher visible with "Default" name | **PASS** |
+| 3 | Dashboard loads, stat cards show data, Getting Started card | **PASS** |
+| 4 | Sidebar nav: Dashboard, Getting Started, Users, Clients, Roles, Sessions, Settings | **PASS** |
+| 5 | Tenant switcher dropdown | **N/A** (single tenant = static label by design) |
+
+### Issues Found & Fixed
+
+**Fix 1: Sheet Accessibility Errors**
+- **File**: `apps/bastion-ui/src/components/layout/admin-layout.tsx`
+- **Problem**: Mobile sidebar `SheetContent` missing `SheetTitle`, causing Radix UI console errors
+- **Fix**: Added `<SheetTitle className="sr-only">Navigation</SheetTitle>` and `aria-describedby={undefined}`
+
+**Fix 2: Dashboard 403 Permission Handling**
+- **Files**: `apps/bastion-ui/src/pages/admin/dashboard.tsx`, `apps/auth-server/src/middleware/error-handler.ts`, `apps/bastion-ui/src/lib/api-client.ts`
+- **Problem**: Stat cards showed misleading "0" when user lacked permissions (403), and retried 403s uselessly
+- **Root cause**: Server error handler omitted `statusCode` from response body; client `parseErrorResponse` then created `ApiError` with `undefined` statusCode
+- **Fixes**:
+  1. Server now includes `statusCode` in error response body (matching `ErrorResponse` schema)
+  2. Client `parseErrorResponse` falls back to `res.status` when body lacks `statusCode`
+  3. Dashboard shows "—" for permission-denied stats, skips retries on 403s, hides Getting Started card when clients endpoint is 403
+
+### Test Results
+- **bastion-ui**: 337 tests passed (41 files) — including 2 new permission-denied tests
+- **auth-server**: 477 tests passed (37 files)
+- **Typecheck**: 0 errors
+- **Lint**: 0 errors (3 pre-existing warnings)

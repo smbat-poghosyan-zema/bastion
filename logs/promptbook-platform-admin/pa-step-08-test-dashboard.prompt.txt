@@ -1,0 +1,54 @@
+You are the QA Agent. Use your browser tool to test the Bastion UI.
+Base URL: http://localhost:5173
+
+Read AGENTS.md before starting.
+
+TEST CASE: Sign in as the seeded admin user and verify the platform dashboard shows the Platform Overview section.
+
+PRECONDITION: Auth-server running on :3000, bastion-ui running on :5173, Docker infrastructure up.
+The dev seed (packages/auth-db/src/seeds/dev-seed.ts) creates admin@acme.test with password AdminPass123!
+and sets up a platform admin OpenFGA tuple. If these credentials don't work, try signing up
+as a new user — the first user in a fresh system may get auto-promoted to platform admin.
+
+STEPS:
+1. Navigate to http://localhost:5173/sign-in
+   - Enter email: admin@acme.test
+   - Enter password: AdminPass123!
+   - Click Sign In
+   → VERIFY: Redirected to /admin/dashboard after sign-in (no error messages)
+   → If sign-in fails, try sign-up instead and note the credentials used
+
+2. Check the dashboard layout:
+   → VERIFY: "Platform Overview" section visible at the top of the dashboard
+   → VERIFY: Platform Overview shows stat cards:
+     - Total Users (number >= 1)
+     - Total Clients (number >= 0)
+     - Total Roles (number >= 0)
+     - Active Sessions (number >= 1)
+     - Total Tenants (number >= 1)
+   → VERIFY: "Current Tenant" section visible below Platform Overview with per-tenant stats
+
+3. Check the topbar:
+   → VERIFY: "Platform Admin" badge visible (amber colored badge with crown icon)
+   → VERIFY: Tenant switcher shows a tenant name (e.g., "Acme Corp")
+
+4. Check the sidebar:
+   → VERIFY: Navigation items visible: Dashboard, Users, Clients, Roles, Sessions, Settings
+   → VERIFY: "Tenants" nav item visible under a "Platform" section separator
+   → VERIFY: Getting Started link visible
+
+5. Verify platform overview links:
+   → VERIFY: "View all users" link present in Platform Overview section
+   → VERIFY: "View all clients" link present in Platform Overview section
+
+IF ANY STEP FAILS:
+1. Take a screenshot
+2. Check auth-server logs: read /tmp/auth-server.log (last 50 lines)
+3. Check browser console for errors (use list_console_messages)
+4. Read relevant source files to identify the issue
+5. Fix the code
+6. Run: pnpm --filter @bastion/bastion-ui typecheck && pnpm --filter @bastion/bastion-ui lint
+7. Restart services if backend changed
+8. Re-test
+
+DONE WHEN: Platform admin dashboard shows Platform Overview with aggregated stats, platform admin badge, and Tenants in sidebar.

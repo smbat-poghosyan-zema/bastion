@@ -1,0 +1,32 @@
+All tasks complete. Here's a summary:
+
+## Handoff Note
+
+### Files Created
+| File | Purpose |
+|---|---|
+| `src/hooks/use-permissions.ts` | Pure hook deriving `isPlatformAdmin`, `canManageTenants`, `canManageUsers`, `canManageClients`, `canManageRoles`, `currentTenantId`, `userId` from existing stores. No API calls. |
+| `src/components/shared/require-permission.tsx` | Conditional render wrapper — takes a `check` predicate, renders children or optional fallback |
+| `src/components/layout/permission-route.tsx` | Route guard with "Access Denied" fallback (icon, message, Go Back button) |
+| `src/tests/unit/hooks/use-permissions.test.ts` | 9 tests covering default state, platform admin, tenant-scoped, userId, combined state |
+| `src/tests/unit/components/require-permission.test.tsx` | 6 tests covering render/hide/fallback/tenant-scoped checks |
+| `src/tests/unit/components/permission-route.test.tsx` | 4 tests covering route access/denied/message/button |
+
+### Files Modified
+| File | Change |
+|---|---|
+| `src/app.tsx` | Imported `PermissionRoute`, wrapped `tenants/*` routes in `<PermissionRoute check={(p) => p.canManageTenants}>` |
+| `src/pages/admin/dashboard.tsx` | Added conditional "Total Tenants" stat card (platform admin only), "Quick Actions" section with tenant actions for all + "Add Tenant" for admins |
+| `src/tests/unit/pages/dashboard.test.tsx` | Wrapped render in `MemoryRouter` (needed for `Link`), added 7 new tests for permission-based rendering |
+
+### Design Decisions
+- **Client-side only**: All permission checks are UX guards — server enforces via OpenFGA
+- **`usePermissions` is pure**: Derives from `useTenantStore` + `useAuthStore`, zero API calls
+- **Tenant-scoped permissions** (`canManageUsers`, `canManageClients`, `canManageRoles`) gate on having a selected tenant (`currentTenantId !== null`)
+- **`canManageTenants`** gates on `isPlatformAdmin` (only platform admins see/access tenant management)
+
+### Validation
+- `pnpm --filter @bastion/bastion-ui typecheck` — 0 errors
+- `pnpm --filter @bastion/bastion-ui lint` — 0 errors
+- `pnpm --filter @bastion/bastion-ui build` — success
+- `pnpm --filter @bastion/bastion-ui test` — 40 files, 302 tests, all passing

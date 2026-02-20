@@ -1,0 +1,19 @@
+IMPORTANT: This step was previously started but interrupted. Check what files and code already exist in the project. Do NOT recreate or overwrite files that already exist and are correct. Continue from where the previous run left off and complete the remaining work.
+
+Read AGENTS.md fully. You are the Core Agent.
+
+Implement the auth layer for apps/sample-app/. Read these reference files first:
+- packages/auth-sdk/src/client.ts (createBastionClient API)
+- packages/auth-sdk/src/types.ts (SDK types)
+- apps/bastion-ui/src/stores/auth-store.ts (pattern for Zustand store)
+- apps/bastion-ui/src/lib/api-client.ts (pattern for 401 interceptor)
+
+1. src/lib/auth-client.ts: createBastionClient singleton. baseUrl='', tenantId from env.
+2. src/lib/api-client.ts: fetch wrapper with Bearer token, 401 interceptor with refresh+retry, promise lock for concurrent 401s.
+3. src/stores/auth-store.ts: Zustand with sessionStorage persist. State: accessToken, refreshToken, user (decoded JWT). Actions: signIn, signUp, signOut, refreshSession, initialize. Helper: decodeJwtPayload.
+4. src/components/protected-route.tsx: redirect to /sign-in if not authenticated.
+5. Unit tests for auth-store and api-client.
+
+VALIDATION:
+pnpm --filter @bastion/sample-app test && pnpm --filter @bastion/sample-app typecheck && pnpm --filter @bastion/sample-app lint
+Fix any issues until all commands pass.

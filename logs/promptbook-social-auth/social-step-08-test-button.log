@@ -1,0 +1,30 @@
+All checks pass. Here is the full test report:
+
+---
+
+## QA Test Report — Sign-in Page Google Social Button
+
+**URL tested:** `http://localhost:5173/sign-in`
+
+### Step 1 — Sign-in form visible
+- **PASS** — Email field present (`you@example.com` placeholder)
+- **PASS** — Password field present (`Enter your password` placeholder)
+- **PASS** — "Sign in" submit button visible
+
+### Step 2 — Social sign-in section
+- **PASS** — "OR CONTINUE WITH" divider is visible below the form
+- **PASS** — "Continue with Google" button is visible with Google icon
+- **PASS** — Button is **not** disabled (`disabled: false`)
+
+### Step 3 — Screenshot
+Captured above — page renders correctly with proper layout and styling.
+
+### Step 4 — HTML attribute checks
+- **PASS** — `data-testid="social-sign-in-google"` present on the button
+- **PASS** — `type="button"` present on the button
+
+---
+
+### Result: **ALL CHECKS PASSED**
+
+The sign-in page correctly renders the Google social sign-in button below the password form with the required `data-testid` and `type` attributes, proper Google icon, "OR CONTINUE WITH" divider, and the button is enabled. No fixes required.

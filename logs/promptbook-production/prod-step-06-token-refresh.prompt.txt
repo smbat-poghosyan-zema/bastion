@@ -1,0 +1,26 @@
+Read AGENTS.md fully. You are the API Agent.
+
+PROBLEM: When the access token expires (15min TTL), API calls return 401. The UI should auto-refresh and retry.
+
+FIX:
+1. Read apps/bastion-ui/src/lib/api-client.ts.
+2. Read apps/bastion-ui/src/stores/auth-store.ts.
+3. Read apps/auth-server/src/routes/auth.ts for the refresh endpoint.
+
+4. Implement or fix the 401 interceptor in the API client:
+   a. On 401 (except login/refresh/logout):
+      - Get refresh token from auth store
+      - Call refresh endpoint
+      - On success: update auth store with new tokens
+      - Retry original request with new access token
+      - On refresh failure: sign out
+   b. Handle concurrent 401s: only ONE refresh at a time (promise lock)
+      - First 401 triggers refresh, stores promise
+      - Subsequent 401s await same promise
+      - After refresh completes, clear promise
+
+5. Ensure refresh endpoint URL is NOT intercepted (no infinite loop).
+
+VALIDATION:
+pnpm --filter @bastion/bastion-ui typecheck && pnpm --filter @bastion/bastion-ui lint
+Fix any issues until all commands pass.

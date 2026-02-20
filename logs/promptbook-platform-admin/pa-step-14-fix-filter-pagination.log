@@ -1,0 +1,34 @@
+All done. Here's a summary of the changes:
+
+## Changes Made
+
+### Bug Fix — Client-side pagination in "All Tenants" tabs
+
+**`apps/bastion-ui/src/pages/admin/users/all-tenants-users-tab.tsx`**
+- Added `PAGE_SIZE` constant (20)
+- When `tenantFilter !== 'all'`, compute `computedTotalPages` from `filteredUsers.length` instead of using `data.pagination.totalPages`
+- Added `safePage` clamping: if current page exceeds computed total, reset to 1
+- Slice `filteredUsers` for client-side pagination (`displayUsers`)
+- Reset page to 1 on filter change: `onValueChange={(value) => { setTenantFilter(value); setPage(1); }}`
+- Pass `displayUsers`, `safePage`, and `computedTotalPages` to `DataTable`
+
+**`apps/bastion-ui/src/pages/admin/clients/all-tenants-clients-tab.tsx`**
+- Identical fix pattern as the users tab
+
+**`apps/bastion-ui/src/tests/setup.ts`**
+- Added `scrollIntoView` polyfill for Radix UI Select in jsdom
+- Added `hasPointerCapture`/`setPointerCapture`/`releasePointerCapture` polyfills for Radix UI Select in jsdom
+
+### New Tests
+
+**`apps/bastion-ui/src/tests/unit/pages/users-list-platform.test.tsx`** (2 new tests)
+- "should show correct pagination when filtering by tenant" — verifies filtered pagination count
+- "should reset page to 1 when tenant filter changes" — verifies page reset on filter change
+
+**`apps/bastion-ui/src/tests/unit/pages/clients-list-platform.test.tsx`** (2 new tests)
+- Same two test cases for the clients tab
+
+### Validation
+- `pnpm typecheck` — passes
+- `pnpm build` — passes
+- `pnpm test` — 381/381 tests pass (4 new tests added)

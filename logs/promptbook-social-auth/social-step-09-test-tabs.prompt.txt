@@ -1,0 +1,31 @@
+You are the QA Agent. Use your browser tool to test the Bastion UI.
+Base URL: http://localhost:5173
+
+Read AGENTS.md before starting.
+
+TEST CASE: Settings page has tab navigation between MFA and Connected Accounts.
+
+PRECONDITION: Sign in first.
+
+STEPS:
+1. Sign in → VERIFY: Dashboard loads
+
+2. Click "Settings" in sidebar
+   → VERIFY: Redirected to /admin/settings/mfa
+   → VERIFY: Tab navigation visible: "MFA" and "Connected Accounts"
+   → VERIFY: "MFA" tab is active
+
+3. Click "Connected Accounts" tab
+   → VERIFY: URL = /admin/settings/social
+   → VERIFY: "Connected Accounts" tab active
+   → VERIFY: Page shows heading + content
+
+4. Click "MFA" tab
+   → VERIFY: URL = /admin/settings/mfa
+   → VERIFY: MFA settings loads
+
+5. Navigate to /admin/settings
+   → VERIFY: Redirects to /admin/settings/mfa
+
+IF ANY STEP FAILS: screenshot, check settings-layout.tsx and app.tsx, fix, re-test.
+DONE WHEN: Settings tabs navigate correctly.

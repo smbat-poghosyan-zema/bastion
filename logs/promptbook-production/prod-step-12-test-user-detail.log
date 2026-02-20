@@ -1,0 +1,16 @@
+## Test Results Summary
+
+**TEST CASE: View user details and edit user information — ALL STEPS PASS**
+
+| Step | Action | Result |
+|------|--------|--------|
+| 1 | Navigate to `/admin/users` | **PASS** — Users list loads with 10 users, showing Display Name, Email, Status, Email Verified, Created, Actions columns |
+| 2 | Click a user (Actions → View) | **PASS** — Detail page at `/admin/users/{id}` shows heading with display name, email, and tabbed interface (Details, Roles) |
+| 3 | Verify pre-filled edit form | **PASS** — Details tab shows an inline edit form with pre-filled Email, Display name, Status dropdown, Email verified checkbox, Avatar URL, and "Save changes" button |
+| 4 | Change display name → Save | **PASS** — Changed "Test User" to "Test User Updated", clicked Save, heading updated, toast "User updated" appeared, PATCH API returned 200 |
+| 5 | Back to list → Verify | **PASS** — Clicked "Back" button, list shows "Test User Updated" for test@example.com |
+
+**Notes:**
+- Navigation to user details is via the Actions dropdown menu (⋯ → View), not by clicking the row directly
+- The detail page uses an inline editable form rather than a separate "Edit" mode
+- No code fixes were needed — the view/edit user flow works end-to-end

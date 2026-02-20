@@ -1,0 +1,24 @@
+**STEP 10: PASS** — After signing back in, Dashboard loaded, Settings → Connected Accounts works correctly. Page at `/admin/settings/social` renders with "Connect Google account" button, no errors.
+
+---
+
+## QA Regression Report — Social Auth UI
+
+**All 10 steps completed.** Summary:
+
+| Step | Result | Notes |
+|------|--------|-------|
+| 1. `/sign-in` loads with Google button | ✅ PASS | Form, divider, "Continue with Google" all present |
+| 2. Sign in with existing account | ✅ PASS | Dashboard loads with "Admin User" |
+| 3. Settings in sidebar | ✅ PASS | Settings page with MFA + Connected Accounts tabs |
+| 4. Connected Accounts tab → `/admin/settings/social` | ✅ PASS | Page loads cleanly |
+| 5. Page content check | ✅ PASS | "Connect Google account" button, no errors |
+| 6. Click Connect button | ⚠️ PARTIAL | API call made (`POST /api/v1/auth/social/authorize`) — returns **500 `OIDC_AUTH_URL_FAILED`**. UI correctly catches error and shows toast. Root cause: Logto not running/configured (`LOGTO_APP_ID=<from-logto-setup>`, no Logto on `localhost:3001`). UI error handling is correct. |
+| 7. MFA tab loads | ✅ PASS | MFA Settings with "Enable TOTP" button |
+| 8. Connected Accounts tab reloads | ✅ PASS | Page loads correctly second time |
+| 9. Sign out + auth guard | ✅ PASS | Redirected to `/sign-in`, Google button visible, `/admin/settings/social` inaccessible without auth |
+| 10. Sign back in → Connected Accounts | ✅ PASS | Full flow works correctly via SPA navigation |
+
+**One finding to note:**
+
+- **`OIDC_AUTH_URL_FAILED` 500** on `POST /api/v1/auth/social/authorize` — this is an **infrastructure gap**, not a code bug. Logto is not running and `LOGTO_APP_ID`/`LOGTO_APP_SECRET` are placeholder values in `.env`. The UI handles this gracefully (toast error, no crash). To fully verify the Google OAuth redirect in Step 6, Logto must be started and configured with real credentials.

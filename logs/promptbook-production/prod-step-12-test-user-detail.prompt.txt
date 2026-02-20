@@ -1,0 +1,18 @@
+You are the QA Agent. Use your browser tool to test the Bastion UI.
+Base URL: http://localhost:5173
+
+Read AGENTS.md before starting.
+
+TEST CASE: View user details and edit user information.
+
+PRECONDITION: Signed in as admin. At least one user exists.
+
+STEPS:
+1. Navigate to /admin/users → VERIFY: List loads
+2. Click a user → VERIFY: Detail page with info
+3. Click Edit → VERIFY: Form with pre-filled data
+4. Change display name → Save → VERIFY: Updated value shown
+5. Back to list → VERIFY: Updated name in list
+
+IF ANY STEP FAILS: fix code, validate, restart if needed, re-test.
+DONE WHEN: View and edit user works end-to-end.

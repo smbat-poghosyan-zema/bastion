@@ -1,0 +1,18 @@
+## Test Results: PASS
+
+The Profile page now correctly fetches and displays data from the sample-api. Here's a summary of what was found and fixed:
+
+### Bugs Found & Fixed
+
+**1. `@bastion/auth-sdk` — Fastify plugin encapsulation bug** (`packages/auth-sdk/src/middleware/fastify-auth.ts`)
+- **Problem**: The `bastionAuthPlugin` was missing `Symbol.for('skip-override')`, causing Fastify to encapsulate it. Its `onRequest` auth hook and `decorateRequest('bastionUser')` only applied within the plugin scope, NOT to sibling routes like `/api/me` and `/api/notes`.
+- **Fix**: Added `Object.defineProperty(pluginWithSymbol, Symbol.for('skip-override'), { value: true })` so the auth hook applies globally.
+
+**2. `sample-app` — Profile page response shape mismatch** (`apps/sample-app/src/pages/profile.tsx`)
+- **Problem**: The Profile page expected `apiClient.get<UserInfo>('/api/me')` to return `{id, email, displayName, tenantId}` directly, but the API returns `{user: {sub, email, display_name, tenant_id}}`. Similarly for notes: expected `Note[]` but got `{notes: Note[]}` with different field names (`body` vs `content`).
+- **Fix**: Added `MeResponse` and `NotesResponse` interfaces matching the actual API shapes, with `.then()` mapping to unwrap and rename fields.
+
+### Verification
+- **User Info section**: Shows ID (`sub`), email, display name, and tenant ID from `/sample-api/api/me`
+- **Notes section**: Shows "First Note" and "Second Note" mock notes from `/sample-api/api/notes`
+- All 97 tests pass across `auth-sdk`, `sample-app`, and `sample-api`

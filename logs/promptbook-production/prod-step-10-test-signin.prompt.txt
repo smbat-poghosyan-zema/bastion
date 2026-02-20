@@ -1,0 +1,17 @@
+You are the QA Agent. Use your browser tool to test the Bastion UI.
+Base URL: http://localhost:5173
+
+Read AGENTS.md before starting.
+
+TEST CASE: Sign in with the account from Step 8.
+
+STEPS:
+1. Navigate to http://localhost:5173/sign-in
+   → VERIFY: Sign-in form visible
+2. Enter the credentials used in Step 8 (check logs/promptbook-production/prod-step-08-test-signup.log for the email used). Password: TestPassword123!
+   → VERIFY: No errors, redirected to dashboard
+3. Navigate to http://localhost:5173/admin/users
+   → VERIFY: Users list loads
+
+IF ANY STEP FAILS: check auth-server logs, fix code, validate, re-test.
+DONE WHEN: Sign-in succeeds, dashboard and admin pages load.

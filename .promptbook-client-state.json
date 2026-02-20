@@ -1,0 +1,73 @@
+{
+  "client-step-01-jwks": {
+    "status": "done",
+    "updated_at": "2026-02-13T11:24:15.259563",
+    "started_at": "2026-02-13T11:21:35.621901",
+    "pid": "116027",
+    "finished_at": "2026-02-13T11:24:15.259568"
+  },
+  "client-step-02-scaffold": {
+    "status": "done",
+    "updated_at": "2026-02-13T11:25:47.221309",
+    "started_at": "2026-02-13T11:24:15.320632",
+    "pid": "122730",
+    "finished_at": "2026-02-13T11:25:47.221314"
+  },
+  "client-step-03-auth-layer": {
+    "status": "done",
+    "updated_at": "2026-02-13T12:42:43.079141",
+    "started_at": "2026-02-13T12:22:15.265997",
+    "pid": "12461",
+    "finished_at": "2026-02-13T12:42:43.079147"
+  },
+  "client-step-04-pages": {
+    "status": "done",
+    "updated_at": "2026-02-13T12:47:53.713345",
+    "started_at": "2026-02-13T12:42:43.146375",
+    "pid": "44576",
+    "finished_at": "2026-02-13T12:47:53.713353"
+  },
+  "client-step-05-sample-api": {
+    "status": "done",
+    "updated_at": "2026-02-13T12:53:34.930496",
+    "started_at": "2026-02-13T12:47:53.791967",
+    "pid": "52857",
+    "finished_at": "2026-02-13T12:53:34.930500"
+  },
+  "client-step-06-test-signup": {
+    "status": "done",
+    "updated_at": "2026-02-16T12:28:24.058409",
+    "started_at": "2026-02-16T12:15:53.372153",
+    "pid": "113466",
+    "failed_at": "2026-02-16T11:49:52.940315",
+    "finished_at": "2026-02-16T12:28:24.058414"
+  },
+  "client-step-07-test-signout": {
+    "status": "done",
+    "updated_at": "2026-02-16T12:32:16.203852",
+    "started_at": "2026-02-16T12:28:24.122439",
+    "pid": "142239",
+    "finished_at": "2026-02-16T12:32:16.203857"
+  },
+  "client-step-08-test-signin": {
+    "status": "done",
+    "updated_at": "2026-02-16T12:33:17.041812",
+    "started_at": "2026-02-16T12:32:16.266791",
+    "pid": "150831",
+    "finished_at": "2026-02-16T12:33:17.041818"
+  },
+  "client-step-09-test-profile": {
+    "status": "done",
+    "updated_at": "2026-02-16T12:55:04.477658",
+    "started_at": "2026-02-16T12:46:49.339575",
+    "pid": "184949",
+    "finished_at": "2026-02-16T12:55:04.477663"
+  },
+  "client-step-10-test-regression": {
+    "status": "done",
+    "updated_at": "2026-02-16T12:58:00.711475",
+    "started_at": "2026-02-16T12:55:04.540917",
+    "pid": "203281",
+    "finished_at": "2026-02-16T12:58:00.711481"
+  }
+}

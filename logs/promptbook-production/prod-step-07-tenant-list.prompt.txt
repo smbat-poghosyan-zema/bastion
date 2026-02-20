@@ -1,0 +1,20 @@
+Read AGENTS.md fully. You are the API Agent.
+
+PROBLEM: The admin UI has a tenants list page but the backend may lack GET /api/v1/admin/tenants with pagination.
+
+FIX:
+1. Read apps/auth-server/src/routes/admin.ts. Check if GET /admin/tenants exists. If not, add it.
+
+2. Read apps/auth-server/src/services/admin-service.ts. Check if listTenants() exists. If not, add:
+   - Accept pagination (page, limit)
+   - Query tenants with LIMIT/OFFSET
+   - Return { data: Tenant[], pagination: { page, limit, total } }
+   - Requires can_read_tenants on system:platform
+
+3. Read apps/bastion-ui/src/pages/admin/tenants/tenants-list.tsx. Fix to call the correct endpoint.
+
+4. Add tests for listTenants endpoint.
+
+VALIDATION:
+pnpm --filter @bastion/auth-server test && pnpm --filter @bastion/bastion-ui typecheck && pnpm typecheck && pnpm lint
+Fix any issues until all commands pass.

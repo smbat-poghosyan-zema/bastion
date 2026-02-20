@@ -1,0 +1,272 @@
+{
+  "schema_version": "1.1",
+  "type_definitions": [
+    {
+      "type": "user",
+      "relations": {},
+      "metadata": null
+    },
+    {
+      "type": "organization",
+      "relations": {
+        "owner": {
+          "this": {}
+        },
+        "admin": {
+          "union": {
+            "child": [{ "this": {} }, { "computedUserset": { "relation": "owner" } }]
+          }
+        },
+        "member": {
+          "union": {
+            "child": [{ "this": {} }, { "computedUserset": { "relation": "admin" } }]
+          }
+        }
+      },
+      "metadata": {
+        "relations": {
+          "owner": {
+            "directly_related_user_types": [{ "type": "user" }]
+          },
+          "admin": {
+            "directly_related_user_types": [{ "type": "user" }]
+          },
+          "member": {
+            "directly_related_user_types": [{ "type": "user" }]
+          }
+        }
+      }
+    },
+    {
+      "type": "application",
+      "relations": {
+        "owner_org": {
+          "this": {}
+        },
+        "admin": {
+          "union": {
+            "child": [
+              { "this": {} },
+              {
+                "tupleToUserset": {
+                  "tupleset": { "relation": "owner_org" },
+                  "computedUserset": { "relation": "admin" }
+                }
+              }
+            ]
+          }
+        },
+        "editor": {
+          "union": {
+            "child": [{ "this": {} }, { "computedUserset": { "relation": "admin" } }]
+          }
+        },
+        "viewer": {
+          "union": {
+            "child": [
+              { "this": {} },
+              { "computedUserset": { "relation": "editor" } },
+              {
+                "tupleToUserset": {
+                  "tupleset": { "relation": "owner_org" },
+                  "computedUserset": { "relation": "member" }
+                }
+              }
+            ]
+          }
+        }
+      },
+      "metadata": {
+        "relations": {
+          "owner_org": {
+            "directly_related_user_types": [{ "type": "organization" }]
+          },
+          "admin": {
+            "directly_related_user_types": [{ "type": "user" }]
+          },
+          "editor": {
+            "directly_related_user_types": [{ "type": "user" }]
+          },
+          "viewer": {
+            "directly_related_user_types": [{ "type": "user" }, { "type": "user", "wildcard": {} }]
+          }
+        }
+      }
+    },
+    {
+      "type": "tenant",
+      "relations": {
+        "admin": {
+          "this": {}
+        },
+        "member": {
+          "union": {
+            "child": [{ "this": {} }, { "computedUserset": { "relation": "admin" } }]
+          }
+        },
+        "can_read_users": {
+          "union": {
+            "child": [{ "this": {} }, { "computedUserset": { "relation": "admin" } }]
+          }
+        },
+        "can_manage_users": {
+          "union": {
+            "child": [{ "this": {} }, { "computedUserset": { "relation": "admin" } }]
+          }
+        },
+        "can_read_clients": {
+          "union": {
+            "child": [{ "this": {} }, { "computedUserset": { "relation": "admin" } }]
+          }
+        },
+        "can_manage_clients": {
+          "union": {
+            "child": [{ "this": {} }, { "computedUserset": { "relation": "admin" } }]
+          }
+        },
+        "can_read_roles": {
+          "union": {
+            "child": [{ "this": {} }, { "computedUserset": { "relation": "admin" } }]
+          }
+        },
+        "can_manage_roles": {
+          "union": {
+            "child": [{ "this": {} }, { "computedUserset": { "relation": "admin" } }]
+          }
+        }
+      },
+      "metadata": {
+        "relations": {
+          "admin": {
+            "directly_related_user_types": [{ "type": "user" }]
+          },
+          "member": {
+            "directly_related_user_types": [{ "type": "user" }]
+          },
+          "can_read_users": {
+            "directly_related_user_types": [{ "type": "user" }]
+          },
+          "can_manage_users": {
+            "directly_related_user_types": [{ "type": "user" }]
+          },
+          "can_read_clients": {
+            "directly_related_user_types": [{ "type": "user" }]
+          },
+          "can_manage_clients": {
+            "directly_related_user_types": [{ "type": "user" }]
+          },
+          "can_read_roles": {
+            "directly_related_user_types": [{ "type": "user" }]
+          },
+          "can_manage_roles": {
+            "directly_related_user_types": [{ "type": "user" }]
+          }
+        }
+      }
+    },
+    {
+      "type": "system",
+      "relations": {
+        "admin": {
+          "this": {}
+        },
+        "can_manage_tenants": {
+          "union": {
+            "child": [{ "this": {} }, { "computedUserset": { "relation": "admin" } }]
+          }
+        },
+        "can_read_tenants": {
+          "union": {
+            "child": [{ "this": {} }, { "computedUserset": { "relation": "admin" } }]
+          }
+        }
+      },
+      "metadata": {
+        "relations": {
+          "admin": {
+            "directly_related_user_types": [{ "type": "user" }]
+          },
+          "can_manage_tenants": {
+            "directly_related_user_types": [{ "type": "user" }]
+          },
+          "can_read_tenants": {
+            "directly_related_user_types": [{ "type": "user" }]
+          }
+        }
+      }
+    },
+    {
+      "type": "api_resource",
+      "relations": {
+        "parent_app": {
+          "this": {}
+        },
+        "owner": {
+          "union": {
+            "child": [
+              { "this": {} },
+              {
+                "tupleToUserset": {
+                  "tupleset": { "relation": "parent_app" },
+                  "computedUserset": { "relation": "admin" }
+                }
+              }
+            ]
+          }
+        },
+        "can_read": {
+          "union": {
+            "child": [
+              { "this": {} },
+              { "computedUserset": { "relation": "owner" } },
+              {
+                "tupleToUserset": {
+                  "tupleset": { "relation": "parent_app" },
+                  "computedUserset": { "relation": "viewer" }
+                }
+              }
+            ]
+          }
+        },
+        "can_write": {
+          "union": {
+            "child": [
+              { "this": {} },
+              { "computedUserset": { "relation": "owner" } },
+              {
+                "tupleToUserset": {
+                  "tupleset": { "relation": "parent_app" },
+                  "computedUserset": { "relation": "editor" }
+                }
+              }
+            ]
+          }
+        },
+        "can_delete": {
+          "union": {
+            "child": [{ "this": {} }, { "computedUserset": { "relation": "owner" } }]
+          }
+        }
+      },
+      "metadata": {
+        "relations": {
+          "parent_app": {
+            "directly_related_user_types": [{ "type": "application" }]
+          },
+          "owner": {
+            "directly_related_user_types": [{ "type": "user" }]
+          },
+          "can_read": {
+            "directly_related_user_types": [{ "type": "user" }, { "type": "user", "wildcard": {} }]
+          },
+          "can_write": {
+            "directly_related_user_types": [{ "type": "user" }]
+          },
+          "can_delete": {
+            "directly_related_user_types": [{ "type": "user" }]
+          }
+        }
+      }
+    }
+  ]
+}

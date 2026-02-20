@@ -1,0 +1,62 @@
+Read AGENTS.md fully. You are the Test Agent ensuring quality across all packages and apps after platform admin changes.
+
+1. RUN THE FULL TEST SUITE to identify failures:
+   pnpm test
+   pnpm typecheck
+   pnpm lint
+
+2. For EACH failing test, read the test file AND the source file it tests.
+   Understand what changed in Steps 1-6 and update the test accordingly:
+
+   Common breakages to look for:
+   a. admin-service tests — new methods added to interface (mock may be incomplete)
+   b. admin route tests — new routes registered (route count assertions may fail)
+   c. dashboard tests — new platform overview section (snapshot or assertion changes)
+   d. users-list tests — now has tabs for platform admins
+   e. clients-list tests — now has tabs for platform admins
+   f. user-detail tests — new platform admin section
+   g. users-api tests — new promote/demote methods
+
+3. Verify ALL MSW handlers exist for new endpoints:
+   File: apps/bastion-ui/src/tests/mocks/handlers.ts
+   Ensure handlers for:
+   - GET /api/v1/admin/platform/stats
+   - GET /api/v1/admin/platform/users
+   - GET /api/v1/admin/platform/clients
+   - POST /api/v1/admin/users/:id/promote-platform-admin
+   - POST /api/v1/admin/users/:id/demote-platform-admin
+
+4. Verify existing user detail mock includes isPlatformAdmin field:
+   The GET /api/v1/admin/users/:id handler should include isPlatformAdmin: false (or true)
+   in the returned data
+
+5. RUN COVERAGE:
+   pnpm --filter @bastion/auth-server test:coverage
+   pnpm --filter @bastion/bastion-ui test:coverage
+   pnpm --filter @bastion/auth-db test:coverage
+   Coverage must meet project thresholds (95% statements minimum).
+   If below threshold, add tests for new code from Steps 1-6.
+
+6. VERIFY no TypeScript errors across entire monorepo:
+   pnpm typecheck
+   - AdminService interface changes must be reflected in all mocks
+   - New query function types must match usage in admin-service.ts
+   - Platform API types must be consistent between frontend and backend
+
+7. VERIFY lint passes:
+   pnpm lint
+   - Check for unused imports from refactored files
+   - Verify import order follows project convention
+
+VALIDATION:
+pnpm test && pnpm typecheck && pnpm lint
+
+Fix ALL issues until EVERY command passes with zero errors.
+
+DONE WHEN:
+- All existing tests pass
+- All new tests from Steps 1-6 pass
+- Coverage meets project thresholds
+- Zero TypeScript errors across entire monorepo
+- Zero lint warnings/errors
+- All apps build successfully (pnpm build)

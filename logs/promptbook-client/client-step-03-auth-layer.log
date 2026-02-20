@@ -1,0 +1,26 @@
+All done. Here's a summary:
+
+## Completed
+
+**Existing files verified** (all 4 source files were already implemented correctly from a previous run):
+- `src/lib/auth-client.ts` — `createBastionClient` singleton with `baseUrl=''`, tenantId from env
+- `src/lib/api-client.ts` — fetch wrapper with Bearer token, 401 interceptor with refresh+retry, promise lock for concurrent 401s
+- `src/stores/auth-store.ts` — Zustand with `sessionStorage` persist, `decodeJwtPayload`, all required actions
+- `src/components/protected-route.tsx` — redirects to `/sign-in` if not authenticated
+
+**Created test files:**
+- `src/tests/unit/stores/auth-store.test.ts` — 14 tests covering `decodeJwtPayload`, signIn, signUp, signOut, refreshSession (success, no token, failure), clearAuth, initialize
+- `src/tests/unit/lib/api-client.test.ts` — 15 tests covering GET/POST/PATCH/DELETE, header injection, 401 refresh retry, concurrent 401 deduplication, error parsing, skipAuth, logging-out suppression
+
+**Fixed lint issues** — corrected import order in 3 source files (type imports before relative imports per ESLint `import/order` rules)
+
+**Validation** — all pass:
+- `pnpm --filter @bastion/sample-app test` — 29 tests passed
+- `pnpm --filter @bastion/sample-app typecheck` — zero errors
+- `pnpm --filter @bastion/sample-app lint` — zero errors
+
+## Handoff Note
+- **Files created**: `src/tests/unit/stores/auth-store.test.ts`, `src/tests/unit/lib/api-client.test.ts`
+- **Files modified**: `src/lib/api-client.ts`, `src/lib/auth-client.ts`, `src/stores/auth-store.ts` (import order fix only)
+- **No new env vars introduced**
+- **Known gaps**: No integration tests yet (would need MSW mock server setup similar to bastion-ui)

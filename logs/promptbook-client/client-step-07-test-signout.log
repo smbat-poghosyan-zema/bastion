@@ -1,0 +1,12 @@
+## QA Test Results: Sign Out & Route Guards
+
+All 4 test steps **PASSED**:
+
+| Step | Action | Expected | Actual | Status |
+|------|--------|----------|--------|--------|
+| 1 | View dashboard after sign-in | JWT claims visible (`sub`, `email`, `tenant_id`, `iat`, `exp`) | All claims displayed correctly | **PASS** |
+| 2 | Click "Sign Out" | Redirect to `/sign-in` | Redirected to `/sign-in` | **PASS** |
+| 3 | Navigate to `/dashboard` (signed out) | Redirect to `/sign-in` | Redirected to `/sign-in` | **PASS** |
+| 4 | Navigate to `/profile` (signed out) | Redirect to `/sign-in` | Redirected to `/sign-in` | **PASS** |
+
+Sign-out works correctly and all protected routes properly redirect unauthenticated users to the sign-in page. No code fixes were needed.

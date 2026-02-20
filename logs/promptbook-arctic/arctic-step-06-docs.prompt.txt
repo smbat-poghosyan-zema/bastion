@@ -1,0 +1,82 @@
+Read AGENTS.md fully. You are the Ops Agent.
+
+TASK: Update all documentation to remove Logto references and document the Arctic architecture.
+
+1. SUPERSEDE docs/adr/0001-use-logto-as-idp.md:
+   - Change Status from "Accepted" to "Superseded by ADR-0008"
+   - Add a note at the top: "Superseded: Bastion no longer uses Logto. See ADR-0008."
+
+2. SUPERSEDE docs/adr/0007-social-sign-in-via-logto.md (if it exists):
+   - Change Status from "Accepted" to "Superseded by ADR-0008"
+   - Add a note at the top: "Superseded: Social sign-in now uses Arctic directly. See ADR-0008."
+
+3. CREATE docs/adr/0008-arctic-replaces-logto-for-social-sign-in.md:
+   Use the ADR template from docs/adr/TEMPLATE.md.
+
+   Status: Accepted
+   Date: 2026-02-18
+
+   Context:
+   - Bastion used Logto as an OIDC federation broker to proxy social sign-in (Google)
+   - Logto added infrastructure complexity: separate container, separate database,
+     OIDC discovery latency, Logto-specific parameters (direct_sign_in)
+   - Bastion already handles all core auth (passwords, sessions, tokens, MFA) directly
+   - The only thing Logto provided was OAuth provider integration
+
+   Decision:
+   - Replace Logto with Arctic (https://arcticjs.dev/) for direct OAuth provider integration
+   - Arctic is a lightweight, zero-dependency OAuth 2.0 library with 50+ built-in providers
+   - Auth-server now talks directly to Google's OAuth endpoints (no OIDC intermediary)
+   - The OIDCClient interface is preserved as SocialProviderClient for backward compatibility
+
+   Consequences:
+   Easier:
+   - One fewer service to deploy and maintain
+   - No separate database for Logto
+   - Lower latency (no OIDC discovery, no intermediary redirect)
+   - Simpler debugging (fewer moving parts)
+   - Adding providers (GitHub, Discord) requires only Arctic config, no Logto connector setup
+   Harder:
+   - Must handle each provider's userinfo format directly (Arctic doesn't normalize claims)
+   - No admin UI for managing social connectors (config is in environment variables)
+   - OIDC compliance is manual per-provider rather than delegated to Logto
+
+4. UPDATE AGENTS.md:
+   - Section 1 (Project Identity table):
+     * IdP: "Direct OAuth via Arctic (no external IdP)" (remove Logto)
+     * OIDC Client: "Arctic v3.x" (remove openid-client)
+   - Section 12 (Environment Variables):
+     * REMOVE all LOGTO_* variables
+     * ADD GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET with descriptions
+   - Section 13.1 (Approved Dependencies — Runtime):
+     * REMOVE `openid-client`
+     * ADD `arctic` with description
+   - Section 13.2 (Forbidden Dependencies):
+     * ADD `openid-client` with note: "(replaced by arctic for social sign-in)"
+
+5. UPDATE CLAUDE.md in the same way as AGENTS.md if it has matching sections.
+
+6. UPDATE README.md:
+   - Remove Logto from any architecture diagrams or service lists
+   - Update the "Prerequisites" or "Services" section
+   - If there's a "Getting Started" or "Setup" section mentioning Logto, update it
+
+7. UPDATE docs/DEPLOYMENT.md:
+   - Remove Logto from infrastructure requirements (no more 1 vCPU / 1 GB RAM for Logto)
+   - Remove Logto environment variables from the deployment config
+   - Add Google OAuth credential setup instructions
+   - Update any docker-compose references
+
+8. UPDATE docs/SECURITY-MODEL.md (if it mentions Logto):
+   - Update the social sign-in flow description
+   - Remove references to Logto OIDC discovery and direct_sign_in
+
+9. UPDATE packages/openapi-spec/spec.yaml:
+   - In the /auth/social/callback GET endpoint description:
+     Replace any mention of "Logto" with "the external identity provider" or "Google OAuth"
+   - Check all other endpoint descriptions for Logto references
+
+VALIDATION:
+grep -ri "logto" docs/ packages/openapi-spec/ README.md AGENTS.md CLAUDE.md \
+  --include="*.md" --include="*.yaml" --include="*.yml" | grep -v "Superseded\|ADR-0008\|replaced\|no longer"
+Should return zero results (all remaining references should be in supersession notes only).

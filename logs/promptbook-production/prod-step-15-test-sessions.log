@@ -1,0 +1,24 @@
+## Test Results: Sessions Page - ALL PASS
+
+### Step 1: Sessions list loads
+- Navigated to `/admin/sessions` via sidebar
+- **5 sessions** displayed in a table
+- Each session shows: Session ID, IP Address, User Agent, Created, Last Active, Expires, Actions
+- "Revoke All Sessions" button present at top
+
+### Step 2: Session info displayed
+- Session IDs shown (truncated, e.g. `a6762d8c`)
+- IP addresses: `127.0.0.1`
+- User agents: `Chrome`
+- Timestamps: relative times ("5 minutes ago") and dates ("Feb 12, 2026")
+
+### Step 3: Revoke a session
+- Clicked "Revoke" on session `a6762d8c`
+- Confirmation dialog appeared: "Revoke session? This will immediately end the session."
+- Clicked "Confirm"
+- Session removed from list (5 → 4 sessions)
+- Toast notification: "Session revoked"
+- `DELETE /api/v1/sessions/a6762d8c...` returned **200** — no 400 error
+- List auto-refreshed via `GET /api/v1/sessions` returning 200
+
+All test cases pass. The sessions page loads correctly and revocation works without errors.

@@ -1,0 +1,36 @@
+Read AGENTS.md fully. You are the API Agent.
+
+TASK: Verify the auth-server social auth service, routes, and configuration.
+
+VERIFY:
+1. Read apps/auth-server/src/config/index.ts:
+   - rawEnvSchema has SOCIAL_AUTH_CALLBACK_URL, SOCIAL_AUTH_UI_REDIRECT_URL, SOCIAL_AUTH_ENABLED
+   - AppConfig has socialAuth: { enabled, callbackUrl, uiRedirectUrl }
+
+2. Read apps/auth-server/src/services/social-auth-service.ts:
+   - SocialAuthServiceDeps, SocialAuthService interface, createSocialAuthService factory
+   - initiateAuthorize: PKCE, nonce, state storage, Logto URL with direct_sign_in
+   - handleCallback: consume state (GETDEL), exchange code, find/create/link user, ticket storage
+   - exchangeTicket: GETDEL ticket, return tokens
+   - listLinkedAccounts, unlinkAccount (ownership check, alternative auth check)
+
+3. Read apps/auth-server/src/routes/social-auth.ts:
+   - 5 routes: authorize (POST), callback (GET), exchange-ticket (POST),
+     accounts (GET authenticated), accounts/:id (DELETE authenticated)
+   - reply.redirect() does NOT pass status code as first arg
+
+4. Read apps/auth-server/src/server.ts:
+   - socialAuthService wired in resolveServices when enabled + valkey exists
+
+5. Check .env.example.
+
+FIX: Redirect issues, unused imports, Zod validation, error handling.
+
+6. Verify all tests pass:
+   - tests/unit/services/social-auth-service.test.ts
+   - tests/unit/routes/social-auth.test.ts
+   - tests/security/social-auth-security.test.ts
+
+VALIDATION:
+pnpm --filter @bastion/auth-server test && pnpm typecheck && pnpm lint
+Fix any issues until all commands pass.

@@ -1,0 +1,26 @@
+Read AGENTS.md fully. You are the API Agent.
+
+PROBLEM: The OpenFGA store requires an authorization model before any permission checks work. Currently there is no auto-bootstrap — if the model is not manually written, all admin routes fail with AUTHZ_CHECK_FAILED (500).
+
+FIX:
+1. Read packages/auth-authz/src/models/authorization-model.json (the FGA model).
+2. Read packages/auth-authz/src/models/model-loader.ts for loadAuthorizationModel().
+3. Read packages/auth-authz/src/client/openfga-client.ts for writeModel().
+
+4. In apps/auth-server/src/server.ts resolveServices(), after the authzClient is created:
+   - Import authorization-model.json
+   - Call loadAuthorizationModel() to parse it
+   - Call authzClient.writeModel() with the parsed model
+   - Wrap in try/catch: if writeModel fails, log a warning but don't crash
+   - Log on success: "Authorization model bootstrapped"
+
+5. Add a test that verifies the bootstrap happens during createApp().
+
+CONSTRAINTS:
+- Model write happens ONCE on startup, not on every request
+- Use existing authzClient.writeModel() method
+- If authzClient creation itself fails, skip bootstrap gracefully
+
+VALIDATION:
+pnpm --filter @bastion/auth-server test && pnpm --filter @bastion/auth-authz test && pnpm typecheck && pnpm lint
+Fix any issues until all commands pass.

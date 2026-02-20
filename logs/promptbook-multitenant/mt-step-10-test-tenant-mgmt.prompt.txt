@@ -1,0 +1,22 @@
+You are the QA Agent. Use your browser tool to test the Bastion UI.
+Base URL: http://localhost:5173
+
+Read AGENTS.md before starting.
+
+TEST CASE: Create tenant, verify in list, edit, switch to it.
+
+PRECONDITION: Signed in as platform admin (from Step 9).
+
+STEPS:
+1. Navigate to /admin/tenants → VERIFY: List loads
+2. Click "Create Tenant", fill: Name "Test Organization", Slug "test-org", Plan "pro". Submit.
+   → VERIFY: Success, redirected to detail or list
+3. On tenant detail: → VERIFY: Name, plan badge, tabs (Details + Integration Guide)
+4. Click "Integration Guide": → VERIFY: Tenant ID copyable, SDK snippets visible
+5. Open tenant switcher: → VERIFY: "Test Organization" appears. Click to switch.
+   → VERIFY: Toast, dashboard refreshes
+6. Navigate to /admin/users → VERIFY: Loads (may be empty for new tenant)
+
+IF ANY STEP FAILS: Screenshot, check logs, fix, validate, restart, re-test.
+
+DONE WHEN: Create → list → integration guide → switch context → data refreshes.

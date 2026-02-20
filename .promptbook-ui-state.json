@@ -1,0 +1,58 @@
+{
+  "ui-step-00-scaffold": {
+    "status": "done",
+    "updated_at": "2026-02-11T23:56:49.339685",
+    "started_at": "2026-02-11T23:49:46.675936",
+    "pid": "38706",
+    "finished_at": "2026-02-11T23:56:49.339691"
+  },
+  "ui-step-01-api-auth-routing": {
+    "status": "done",
+    "updated_at": "2026-02-12T00:05:44.569063",
+    "started_at": "2026-02-11T23:56:49.405670",
+    "pid": "48677",
+    "finished_at": "2026-02-12T00:05:44.569069"
+  },
+  "ui-step-02-login-pages": {
+    "status": "done",
+    "updated_at": "2026-02-12T00:14:16.106200",
+    "started_at": "2026-02-12T00:05:44.635391",
+    "pid": "60940",
+    "finished_at": "2026-02-12T00:14:16.106206"
+  },
+  "ui-step-03-mfa-pages": {
+    "status": "done",
+    "updated_at": "2026-02-12T00:21:41.881235",
+    "started_at": "2026-02-12T00:14:16.175790",
+    "pid": "72477",
+    "finished_at": "2026-02-12T00:21:41.881241"
+  },
+  "ui-step-04-dashboard-users": {
+    "status": "done",
+    "updated_at": "2026-02-12T00:31:54.940925",
+    "started_at": "2026-02-12T00:21:41.943106",
+    "pid": "82295",
+    "finished_at": "2026-02-12T00:31:54.940931"
+  },
+  "ui-step-05-tenants-clients-roles": {
+    "status": "done",
+    "updated_at": "2026-02-12T00:40:56.005071",
+    "started_at": "2026-02-12T00:31:55.011352",
+    "pid": "95935",
+    "finished_at": "2026-02-12T00:40:56.005079"
+  },
+  "ui-step-06-sessions-polish": {
+    "status": "done",
+    "updated_at": "2026-02-12T01:12:49.983806",
+    "started_at": "2026-02-12T01:09:08.219136",
+    "pid": "158310",
+    "finished_at": "2026-02-12T01:12:49.983810"
+  },
+  "ui-step-07-zod-fix": {
+    "status": "done",
+    "updated_at": "2026-02-12T01:23:06.357261",
+    "started_at": "2026-02-12T01:12:50.051081",
+    "pid": "165946",
+    "finished_at": "2026-02-12T01:23:06.357268"
+  }
+}
